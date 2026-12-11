@@ -9,6 +9,7 @@ the current architecture or setup guide. For the implemented application, see
 LurniqHub purpose, target users, V2.0 stack, and current build state including the active MongoDB blocker
 
 # Details
+
 # Purpose and context
 
 - LurniqHub is a maritime-themed EdTech platform for South African youth, particularly from rural and underserved communities
@@ -21,13 +22,14 @@ LurniqHub purpose, target users, V2.0 stack, and current build state including t
 # Constraint shaping the architecture
 
 - Works exclusively on public machines with no ability to install local dependencies, so the stack must be web-deployable and dependency-light by design
-V2.0 stack
+  V2.0 stack
 - Backend/DB: Flask + PyMongo, MongoDB Atlas (free M0 cluster)
 - Frontend: Tailwind CSS via CDN, GSAP for animations, Alpine.js for interactivity
 - Deployment: Railway.app connected to GitHub
 - V2.0 is a complete rebuild from an earlier Flask/SQLite prototype (v1) that ran locally
 
 # Current state
+
 # Mid-build on V2.0
 
 - Nine files scaffolded and pushed to GitHub, with Railway deployment attempted

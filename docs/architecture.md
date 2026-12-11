@@ -18,32 +18,32 @@ Flask 3.0.0 renders Jinja templates; Werkzeug hashes passwords and Flask signs c
 
 Start from the repository root with `python src/app.py` or `gunicorn --chdir src app:app` (the Procfile command). Importing `app` creates tables; `_seed_if_needed()` is called by dashboard, catalogue and course-detail requests, not at import. It inserts missing course slugs without updating existing content.
 
-| Variable | Actual behaviour |
-|---|---|
-| `SECRET_KEY` | Defaults to `dev-secret-key`; missing/empty raises only when `FLASK_ENV=production` |
-| `FLASK_ENV` | No default; used for that secret-key guard |
-| `DATABASE_PATH` | Defaults to repository-root `data/lurniqhub.db`; parent directory is created |
-| `HOST`, `PORT` | Direct Python server defaults: `127.0.0.1`, `8080`; not Gunicorn bind settings |
-| `FLASK_DEBUG` | Direct Python server enables debug only for `1` |
+| Variable        | Actual behaviour                                                                    |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `SECRET_KEY`    | Defaults to `dev-secret-key`; missing/empty raises only when `FLASK_ENV=production` |
+| `FLASK_ENV`     | No default; used for that secret-key guard                                          |
+| `DATABASE_PATH` | Defaults to repository-root `data/lurniqhub.db`; parent directory is created        |
+| `HOST`, `PORT`  | Direct Python server defaults: `127.0.0.1`, `8080`; not Gunicorn bind settings      |
+| `FLASK_DEBUG`   | Direct Python server enables debug only for `1`                                     |
 
 ## Routes
 
 GET routes also support Flask's automatic HEAD/OPTIONS. Protected routes use `login_required`, redirecting anonymous users to login; this also applies to JSON endpoints.
 
-| Methods | Path | Behaviour / access |
-|---|---|---|
-| GET | `/` | Redirect to dashboard or login |
-| GET, POST | `/register`, `/login` | Public forms; signed-in users redirect to dashboard |
-| GET | `/logout` | Clears session; no login decorator |
-| GET | `/dashboard`, `/courses`, `/courses/<slug>` | Protected progress, catalogue and course detail |
-| POST | `/courses/<slug>/enroll` | Protected enrolment and reward |
-| GET | `/courses/<slug>/module/<mod_id>/lesson/<lesson_id>` | Protected lesson; requires enrolment |
-| POST | `/courses/<slug>/module/<mod_id>/lesson/<lesson_id>/complete` | Protected JSON completion/reward |
-| GET | `/courses/<slug>/simulation` | Protected simulation; requires enrolment |
-| POST | `/courses/<slug>/simulation/submit` | Protected JSON score/reward |
-| GET | `/leaderboard`, `/profile`, `/opportunities` | Protected rankings, progress and static opportunity links |
-| GET | `/health` | Public SQLite connectivity check; always HTTP 200, even with `db=error` |
-| GET | `/static/<path:filename>` | Flask static-file serving |
+| Methods   | Path                                                          | Behaviour / access                                                      |
+| --------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| GET       | `/`                                                           | Redirect to dashboard or login                                          |
+| GET, POST | `/register`, `/login`                                         | Public forms; signed-in users redirect to dashboard                     |
+| GET       | `/logout`                                                     | Clears session; no login decorator                                      |
+| GET       | `/dashboard`, `/courses`, `/courses/<slug>`                   | Protected progress, catalogue and course detail                         |
+| POST      | `/courses/<slug>/enroll`                                      | Protected enrolment and reward                                          |
+| GET       | `/courses/<slug>/module/<mod_id>/lesson/<lesson_id>`          | Protected lesson; requires enrolment                                    |
+| POST      | `/courses/<slug>/module/<mod_id>/lesson/<lesson_id>/complete` | Protected JSON completion/reward                                        |
+| GET       | `/courses/<slug>/simulation`                                  | Protected simulation; requires enrolment                                |
+| POST      | `/courses/<slug>/simulation/submit`                           | Protected JSON score/reward                                             |
+| GET       | `/leaderboard`, `/profile`, `/opportunities`                  | Protected rankings, progress and static opportunity links               |
+| GET       | `/health`                                                     | Public SQLite connectivity check; always HTTP 200, even with `db=error` |
+| GET       | `/static/<path:filename>`                                     | Flask static-file serving                                               |
 
 The first registered user receives `is_admin`; no admin routes exist. Ranks and nautical-mile rewards already work; they are not deferred features.
 

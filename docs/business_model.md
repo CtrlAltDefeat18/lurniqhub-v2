@@ -8,12 +8,12 @@ Learners never pay to access pathway information or learning content. Revenue mu
 
 ## Customer segments
 
-| Segment | Who pays | Why they would pay |
-|---|---|---|
-| Learners | Nobody | Free, always. Data cost is their main cost. |
-| Schools and districts | Department, school or donor | Career guidance material, CAPS-aligned content, progress visibility |
-| Training providers and employers | Sponsorship or listing fees | Reach qualified, interested learners |
-| Funders, CSI and skills bodies | Grants and programme funding | Measured access and outcomes in rural schools |
+| Segment                          | Who pays                     | Why they would pay                                                  |
+| -------------------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| Learners                         | Nobody                       | Free, always. Data cost is their main cost.                         |
+| Schools and districts            | Department, school or donor  | Career guidance material, CAPS-aligned content, progress visibility |
+| Training providers and employers | Sponsorship or listing fees  | Reach qualified, interested learners                                |
+| Funders, CSI and skills bodies   | Grants and programme funding | Measured access and outcomes in rural schools                       |
 
 ## Revenue hypotheses (in order of how soon they could be tested)
 

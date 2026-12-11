@@ -7,6 +7,7 @@ These are composite hypotheses, not research findings. Every field below must be
 ## 1. The subject chooser (primary)
 
 **Placeholder name:** Lwazi, 14, Grade 9
+
 - **Context:** Rural Eastern Cape school. Must choose FET subjects before Grade 10. Has heard nothing about maritime careers.
 - **Goals:** Pick subjects that keep options open. Understand what jobs exist and what they pay.
 - **Pains:** Limited career guidance. Unsure whether Mathematics or Mathematical Literacy matters. No one at home has worked in this sector.
@@ -17,6 +18,7 @@ These are composite hypotheses, not research findings. Every field below must be
 ## 2. The senior learner (primary)
 
 **Placeholder name:** Zinhle, 17, Grade 11 or 12
+
 - **Context:** Already locked into subjects. Weighing marks against programme requirements and funding.
 - **Goals:** Know which programmes she qualifies for, which bursaries to apply for, and by when.
 - **Pains:** Deadlines are scattered across sites. Marks may be below some thresholds, and she needs to know the alternatives.
@@ -26,6 +28,7 @@ These are composite hypotheses, not research findings. Every field below must be
 ## 3. The teacher or Life Orientation educator (secondary)
 
 **Placeholder name:** Mr Dlamini
+
 - **Context:** Teaches large classes with few resources. Responsible for career guidance without much material.
 - **Goals:** Reliable, curriculum-aligned material. A way to point learners to real opportunities.
 - **Pains:** Little time. Distrusts tools that add admin or contradict CAPS.
@@ -34,6 +37,7 @@ These are composite hypotheses, not research findings. Every field below must be
 ## 4. The parent or guardian (secondary)
 
 **Placeholder name:** Ms Mkhize
+
 - **Context:** Decides whether her child may use the platform and share data.
 - **Goals:** A safe, legitimate route to a stable income for her child.
 - **Pains:** Cost, data usage, and doubts about online claims.
@@ -42,6 +46,7 @@ These are composite hypotheses, not research findings. Every field below must be
 ## 5. The institutional partner (enabler)
 
 **Examples:** School principal, district office, provincial department, training provider, employer, funder
+
 - **Goals:** Verified information, safeguarding of learners, evidence of impact.
 - **Needs from the MVP:** Clear data-protection practice, accurate content, and simple reporting once there is something to report.
 

@@ -8,3 +8,4 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "test_smoke.py" = ["S101"]
+"*seed_data.py" = ["E501", "RUF001"]

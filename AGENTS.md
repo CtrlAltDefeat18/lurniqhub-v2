@@ -6,7 +6,7 @@ Pilot Environment: Toli Senior Secondary School in Lusikisiki (stable power, rel
 Stack and Technical Rules
 Backend: Flask + sqlite3 (WAL mode, JSON columns for array fields). No MongoDB.
 
-Frontend: Tailwind via CDN, Alpine.js, GSAP. 
+Frontend: Tailwind via CDN, Alpine.js, GSAP.
 
 Performance: Pages must load and function efficiently on a low-end Android phone over 3G. Assume bandwidth is constrained: keep pages lightweight, avoid heavy JavaScript, and compress or eliminate large images.
 
@@ -15,7 +15,7 @@ UI & Design: High-contrast design for visibility. No emojis anywhere in the UI c
 Localization: South African English spelling, ZAR (R) for currency, and DD/MM/YYYY date formatting.
 
 Workflow & Security (Before finishing any task)
-Testing: Run python test_smoke.py. All checks must pass. Add a new smoke check for any newly created route.  Also run: ruff check . && ruff format --check . && npm run lint && npm run format:check
+Testing: Run python test_smoke.py. All checks must pass. Add a new smoke check for any newly created route. Also run: ruff check . && ruff format --check . && npm run lint && npm run format:check
 
 Security: Never commit secrets, .env files, or the .db database file to the repository.
 

@@ -16,15 +16,16 @@ Working tagline: "Navigate your future." Tone: calm, direct, credible. The nauti
 
 ## Colour (working palette)
 
-| Token | Hex | Use |
-|---|---|---|
-| primary | #1976D2 | Main actions, links |
-| secondary | #0097A7 | Secondary accents |
-| ocean | #006994 | Headers, gradients |
-| deep-sea | #003D5C | Dark surfaces, text on light |
-| wave | #4ECDC4 | Highlights only |
+| Token     | Hex     | Use                          |
+| --------- | ------- | ---------------------------- |
+| primary   | #1976D2 | Main actions, links          |
+| secondary | #0097A7 | Secondary accents            |
+| ocean     | #006994 | Headers, gradients           |
+| deep-sea  | #003D5C | Dark surfaces, text on light |
+| wave      | #4ECDC4 | Highlights only              |
 
 Rules:
+
 - Text and interactive elements must meet WCAG AA contrast (4.5:1 for body text). White text on `wave` does not pass, so use dark text on it.
 - Do not rely on colour alone to carry meaning. Pair it with a label or icon.
 - Define colours once as tokens in the Tailwind config. Do not scatter hex values through templates.

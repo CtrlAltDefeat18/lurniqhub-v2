@@ -1,7 +1,7 @@
 // LurniqHub — general page utilities
 
 // Animate number counters
-document.querySelectorAll('[data-count]').forEach(el => {
+document.querySelectorAll("[data-count]").forEach((el) => {
   const target = parseInt(el.dataset.count, 10);
   if (isNaN(target) || target < 0) return;
   let start = 0;
@@ -22,29 +22,31 @@ document.querySelectorAll('[data-count]').forEach(el => {
 });
 
 // Progress bars: animate width from 0 to data-pct
-document.querySelectorAll('[data-pct]').forEach(el => {
+document.querySelectorAll("[data-pct]").forEach((el) => {
   let pct = parseFloat(el.dataset.pct);
   if (isNaN(pct)) return;
   pct = Math.max(0, Math.min(100, pct));
-  el.style.width = '0%';
+  el.style.width = "0%";
   const tid = setTimeout(() => {
-    el.style.transition = 'width 1s cubic-bezier(.4,0,.2,1)';
-    el.style.width = pct + '%';
+    el.style.transition = "width 1s cubic-bezier(.4,0,.2,1)";
+    el.style.width = pct + "%";
     el._animTimeout = null;
   }, 100);
   el._animTimeout = tid;
 });
 
 // GSAP stagger on .animate-in elements
-if (typeof gsap !== 'undefined' && gsap.from) {
+if (typeof gsap !== "undefined" && gsap.from) {
   try {
-    gsap.from('.animate-in', {
+    gsap.from(".animate-in", {
       duration: 0.5,
       y: 20,
       opacity: 0,
       stagger: 0.07,
-      ease: 'power2.out',
-      clearProps: 'transform',
+      ease: "power2.out",
+      clearProps: "transform",
     });
-  } catch (e) { console.error('GSAP animate-in error', e); }
+  } catch (e) {
+    console.error("GSAP animate-in error", e);
+  }
 }

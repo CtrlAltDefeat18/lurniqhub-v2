@@ -45,13 +45,13 @@ gunicorn --chdir src app:app
 
 Set environment variables before starting the application:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SECRET_KEY` | Development-only key | Flask session signing; set a real value in production |
-| `DATABASE_PATH` | `data/lurniqhub.db` | SQLite database location |
-| `HOST` | `127.0.0.1` | Bind address for `python src/app.py` |
-| `PORT` | `8080` | Bind port for `python src/app.py` |
-| `FLASK_DEBUG` | Disabled | Set to `1` for the direct development server |
+| Variable        | Default              | Purpose                                               |
+| --------------- | -------------------- | ----------------------------------------------------- |
+| `SECRET_KEY`    | Development-only key | Flask session signing; set a real value in production |
+| `DATABASE_PATH` | `data/lurniqhub.db`  | SQLite database location                              |
+| `HOST`          | `127.0.0.1`          | Bind address for `python src/app.py`                  |
+| `PORT`          | `8080`               | Bind port for `python src/app.py`                     |
+| `FLASK_DEBUG`   | Disabled             | Set to `1` for the direct development server          |
 
 Example:
 
