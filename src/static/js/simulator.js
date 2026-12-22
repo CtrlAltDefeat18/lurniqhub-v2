@@ -319,7 +319,7 @@ class HelmSimulator {
       ctx.fillStyle = "#FCA5A5";
       ctx.font = `${Math.round(11 * Math.max(sx, sy))}px Inter,sans-serif`;
       ctx.textAlign = "center";
-      ctx.fillText("⚠ " + h.label, h.x * sx, h.y * sy - h.r * sy - 8);
+      ctx.fillText("! " + h.label, h.x * sx, h.y * sy - h.r * sy - 8);
       ctx.restore();
     }
 
@@ -337,9 +337,9 @@ class HelmSimulator {
         ctx.fill();
         ctx.globalAlpha = 0.7;
         ctx.fillStyle = "#39D5C8";
-        ctx.font = `bold ${Math.round(13 * Math.max(sx, sy))}px Inter,sans-serif`;
+        ctx.font = `bold ${Math.round(11 * Math.max(sx, sy))}px Inter,sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText("✓", wp.x * sx, wp.y * sy + 5 * sy);
+        ctx.fillText("OK", wp.x * sx, wp.y * sy + 4 * sy);
       } else if (i === this.nextWP) {
         // Active — pulsing ring
         const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 380);
@@ -522,7 +522,7 @@ class HelmSimulator {
       ctx.fillStyle = "#FCA5A5";
       ctx.font = "bold 12px Inter,sans-serif";
       ctx.textAlign = "right";
-      ctx.fillText(`⚠ ${this.hzHits} collision${this.hzHits > 1 ? "s" : ""}`, W - 22, 103);
+      ctx.fillText(`! ${this.hzHits} collision${this.hzHits > 1 ? "s" : ""}`, W - 22, 103);
     }
 
     ctx.restore();

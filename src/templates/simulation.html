@@ -168,9 +168,10 @@ async function onSimEnd(result) {
   // POST result
   let awarded = 0;
   try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const r = await fetch(SUBMIT_URL, {
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json', 'X-CSRF-Token': csrf},
       body: JSON.stringify({ score: result.score, time_taken: result.time_taken }),
     });
     const d = await r.json();
@@ -185,7 +186,7 @@ async function onSimEnd(result) {
   const ov = document.getElementById('result-overlay');
 
   icon.style.background = passed ? 'linear-gradient(135deg,#22C55E,#16A34A)' : 'linear-gradient(135deg,#EF4444,#DC2626)';
-  icon.textContent = passed ? '🏆' : '⚓';
+  icon.innerHTML = `<span class="material-icons-round text-white" style="font-size:40px">${passed ? 'emoji_events' : 'anchor'}</span>`;
   title.textContent = passed ? 'Mission Complete!' : 'Mission Incomplete';
   title.style.color = passed ? '#4ADE80' : '#F87171';
   sub.textContent = passed
@@ -193,10 +194,11 @@ async function onSimEnd(result) {
     : `Reached ${result.wp_hit} of ${result.total_wp} waypoints. You need ${PASS_SCORE}% to pass.`;
   document.getElementById('res-score').textContent = result.score + '%';
   document.getElementById('res-wp').textContent = result.wp_hit + '/' + result.total_wp;
-  document.getElementById('res-nm').textContent = awarded > 0 ? '+' + awarded : (passed ? '✓' : '—');
+  document.getElementById('res-nm').textContent = awarded > 0 ? '+' + awarded : (passed ? 'Done' : '—');
 
   ov.classList.remove('hidden');
-  if (typeof gsap !== 'undefined' && gsap.from) gsap.from(ov.querySelector('.max-w-md'), {y:30, opacity:0, duration:.6, ease:'power3.out'});
+  const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!rm && typeof gsap !== 'undefined' && gsap.from) gsap.from(ov.querySelector('.max-w-md'), {y:30, opacity:0, duration:.6, ease:'power3.out'});
 }
 
 function retrySim() {

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Course Catalog — LurniqHub{% endblock %}
+{% block title %}Course Catalogue — LurniqHub{% endblock %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
 
   <!-- Header -->
   <div class="mb-8">
-    <h1 class="text-3xl font-black text-white mb-2">Course Catalog</h1>
+    <h1 class="text-3xl font-black text-white mb-2">Course Catalogue</h1>
     <p class="text-slate-400">Choose your course. Earn Nautical Miles. Climb the leaderboard.</p>
   </div>
 
@@ -99,14 +99,4 @@
   </div>
 
 </div>
-
-{% block scripts %}
-<script>
-  if (typeof gsap !== 'undefined' && gsap.utils && gsap.to) {
-    gsap.utils.toArray('.animate-in').forEach((el, i) => {
-      gsap.to(el, { opacity:1, y:0, duration:.4, delay: i*0.05, ease:'power2.out' });
-    });
-  }
-</script>
-{% endblock %}
 {% endblock %}

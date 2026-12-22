@@ -12,7 +12,10 @@
     <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <p class="text-slate-400 text-sm font-medium uppercase tracking-widest mb-2">Welcome back</p>
-  <h1 class="text-4xl font-black text-white mb-3">{{ uname }} <span class="wave-anim inline-block">⚓</span></h1>
+        <h1 class="text-4xl font-black text-white mb-3 flex items-center gap-2">
+          <span>{{ uname }}</span>
+          <span class="material-icons-round text-ocean-400" style="font-size:32px">anchor</span>
+        </h1>
         <div class="flex flex-wrap gap-4">
           <div class="flex items-center gap-2 text-amber-300">
             <span class="material-icons-round text-amber-400" style="font-size:18px">local_fire_department</span>
@@ -161,10 +164,7 @@
             {% elif entry.rank_pos == 2 %}bg-slate-400/20 text-slate-300
             {% elif entry.rank_pos == 3 %}bg-orange-600/20 text-orange-400
             {% else %}bg-white/5 text-slate-500{% endif %}">
-            {% if entry.rank_pos == 1 %}🥇
-            {% elif entry.rank_pos == 2 %}🥈
-            {% elif entry.rank_pos == 3 %}🥉
-            {% else %}{{ entry.rank_pos }}{% endif %}
+            {{ entry.rank_pos }}
           </div>
 
           <div class="flex-1 min-w-0">
@@ -185,14 +185,4 @@
   </div>
 
 </div>
-
-{% block scripts %}
-<script>
-  if (typeof gsap !== 'undefined' && gsap.utils && gsap.to) {
-    gsap.utils.toArray('.animate-in').forEach((el, i) => {
-      gsap.to(el, { opacity:1, y:0, duration:.5, delay: i*0.06, ease:'power2.out' });
-    });
-  }
-</script>
-{% endblock %}
 {% endblock %}

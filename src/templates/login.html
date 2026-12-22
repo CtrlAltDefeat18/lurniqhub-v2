@@ -58,11 +58,12 @@
       </div>
 
       <form method="POST" action="{{ url_for('login') }}" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div>
-          <label class="block text-sm font-medium text-slate-300 mb-1.5">Username</label>
+          <label for="id_login_username" class="block text-sm font-medium text-slate-300 mb-1.5">Username</label>
           <div class="relative">
             <span class="material-icons-round absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" style="font-size:17px">person</span>
-            <input type="text" name="username" required autocomplete="username" placeholder="your_username"
+            <input id="id_login_username" type="text" name="username" required autocomplete="username" placeholder="your_username"
                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 text-white placeholder-slate-600 text-sm
                           focus:outline-none focus:border-ocean-500 focus:ring-1 focus:ring-ocean-500/50 transition-all"
                    style="background:#0F1629">
@@ -70,14 +71,14 @@
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
+          <label for="id_login_password" class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
           <div class="relative" x-data="{show:false}">
             <span class="material-icons-round absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" style="font-size:17px">lock</span>
-            <input :type="show?'text':'password'" name="password" required autocomplete="current-password" placeholder="••••••••"
+            <input id="id_login_password" :type="show?'text':'password'" type="password" name="password" required autocomplete="current-password" placeholder="••••••••"
                    class="w-full pl-10 pr-12 py-3 rounded-xl border border-white/10 text-white placeholder-slate-600 text-sm
                           focus:outline-none focus:border-ocean-500 focus:ring-1 focus:ring-ocean-500/50 transition-all"
                    style="background:#0F1629">
-            <button type="button" @click="show=!show"
+            <button type="button" @click="show=!show" :aria-pressed="show" aria-label="Show or hide password"
                     class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
               <span class="material-icons-round" style="font-size:17px" x-text="show?'visibility_off':'visibility'">visibility</span>
             </button>

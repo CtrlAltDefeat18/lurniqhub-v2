@@ -83,7 +83,8 @@
           <a href="{{ url_for('simulation', slug=course.slug) }}"
              class="btn-ghost w-full py-2.5 text-sm flex items-center justify-center gap-2">
             <span class="material-icons-round" style="font-size:17px">gamepad</span>
-            Bridge Simulation {{ '✓' if sim_done }}
+            <span>Bridge Simulation</span>
+            {% if sim_done %}<span class="material-icons-round text-emerald-400" style="font-size:15px">check_circle</span>{% endif %}
           </a>
           {% endif %}
           {% else %}
@@ -180,7 +181,7 @@
           <div class="flex items-center gap-2 mb-3">
             <span class="material-icons-round text-ocean-400" style="font-size:22px">gamepad</span>
             <span class="text-sm font-bold text-white">Bridge Simulation</span>
-            {% if sim_done %}<span class="text-xs text-emerald-400 font-medium ml-auto">✓ Done</span>{% endif %}
+            {% if sim_done %}<span class="text-xs text-emerald-400 font-medium ml-auto flex items-center gap-1"><span class="material-icons-round" style="font-size:14px">check_circle</span>Done</span>{% endif %}
           </div>
           <h4 class="font-bold text-white text-base mb-1">{{ course.simulation.title }}</h4>
           <p class="text-xs text-slate-400 leading-relaxed mb-4">{{ course.simulation.briefing }}</p>
@@ -237,8 +238,8 @@
 
 {% block scripts %}
 <script>
-  if (typeof gsap !== 'undefined' && gsap.from) {
-    gsap.from('h1', {duration:.6, y:20, opacity:0, ease:'power2.out'});
+  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) && typeof gsap !== 'undefined' && gsap.from) {
+    gsap.from('h1', {duration:.6, y:20, opacity:0, ease:'power2.out', clearProps:'opacity,transform'});
   }
 </script>
 {% endblock %}

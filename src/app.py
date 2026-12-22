@@ -1,11 +1,19 @@
+import contextlib
+import hmac
 import json
 import logging
+import math
 import os
+import re
+import secrets
 import sqlite3
-from datetime import datetime
+import threading
+import time
+from datetime import UTC, datetime, timedelta
 from functools import wraps
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from seed_data import (
@@ -20,10 +28,20 @@ from seed_data import (
 )
 
 app = Flask(__name__)
+_PLACEHOLDER_SECRETS = {"change-to-something-random", "dev-secret-key"}
+_is_prod = os.getenv("FLASK_ENV") == "production"
 _secret = os.getenv("SECRET_KEY")
-if not _secret and os.getenv("FLASK_ENV") == "production":
-    raise RuntimeError("SECRET_KEY must be set in production")
+if _is_prod and (not _secret or _secret in _PLACEHOLDER_SECRETS):
+    raise RuntimeError("SECRET_KEY must be set to a strong random value in production")
 app.config["SECRET_KEY"] = _secret or "dev-secret-key"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = _is_prod or os.getenv("SESSION_COOKIE_SECURE") == "1"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+app.config["CSRF_ENABLED"] = True
+
+if _is_prod or os.getenv("TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # app.py lives in src/, so the repo root is one level up.
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,17 +51,55 @@ os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
 
+_USERNAME_RE = re.compile(r"^[^\s]{3,32}$")
+_AUTH_WINDOW_SECONDS = 60.0
+_AUTH_ATTEMPTS: dict[str, list[float]] = {}
+_AUTH_LOCK = threading.Lock()
 
-def get_conn():
-    conn = sqlite3.connect(DB_PATH, timeout=10)
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _configure_conn(conn: sqlite3.Connection) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA busy_timeout=10000")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
 
 
+def get_conn():
+    return _configure_conn(sqlite3.connect(DB_PATH, timeout=10))
+
+
+@contextlib.contextmanager
+def read_conn():
+    conn = get_conn()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextlib.contextmanager
+def write_tx():
+    conn = _configure_conn(sqlite3.connect(DB_PATH, timeout=10, isolation_level=None))
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+        conn.execute("COMMIT")
+    except Exception:
+        with contextlib.suppress(sqlite3.Error):
+            conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+
 def init_db():
-    with get_conn() as c:
+    with contextlib.closing(get_conn()) as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS users (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,39 +136,50 @@ def init_db():
             last_login            TEXT
         );
         """)
+        c.commit()
 
 
 def find_user_by_username(username):
-    with get_conn() as c:
+    with read_conn() as c:
         return c.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
 
 
 def find_user_by_id(uid):
-    with get_conn() as c:
+    with read_conn() as c:
         return c.execute("SELECT * FROM users WHERE id = ?", (int(uid),)).fetchone()
 
 
 def count_users():
-    with get_conn() as c:
+    with read_conn() as c:
         return c.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
 
 
-def create_user(username, password_hash, is_admin):
-    with get_conn() as c:
+def create_user(username, password_hash):
+    with write_tx() as c:
+        is_admin = c.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"] == 0
         cur = c.execute(
             "INSERT INTO users (username, password, created_at, is_admin) VALUES (?, ?, ?, ?)",
-            (username, password_hash, datetime.utcnow().isoformat(), 1 if is_admin else 0),
+            (username, password_hash, _utc_now().isoformat(), 1 if is_admin else 0),
         )
-        return str(cur.lastrowid)
+        uid = str(cur.lastrowid)
+        c.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+        return uid
+
+
+def delete_user_account(uid):
+    with write_tx() as c:
+        c.execute("DELETE FROM enrollments WHERE user_id = ?", (uid,))
+        c.execute("DELETE FROM user_stats WHERE user_id = ?", (uid,))
+        c.execute("DELETE FROM users WHERE id = ?", (int(uid),))
 
 
 def ensure_stats_row(uid):
-    with get_conn() as c:
+    with write_tx() as c:
         c.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
 
 
 def _get_stats(uid):
-    with get_conn() as c:
+    with read_conn() as c:
         s = c.execute("SELECT * FROM user_stats WHERE user_id = ?", (uid,)).fetchone()
     if not s:
         return {
@@ -137,65 +204,56 @@ def _get_stats(uid):
     }
 
 
+def _award_nm_in_tx(conn, uid, amount):
+    conn.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+    conn.execute(
+        "UPDATE user_stats SET nautical_miles = nautical_miles + ? WHERE user_id = ?",
+        (amount, uid),
+    )
+    nm = conn.execute("SELECT nautical_miles FROM user_stats WHERE user_id = ?", (uid,)).fetchone()[
+        "nautical_miles"
+    ]
+    rank, _, _ = rank_for_miles(nm)
+    conn.execute(
+        "UPDATE user_stats SET rank_name = ?, rank_level = ? WHERE user_id = ?",
+        (rank["name"], rank["level"], uid),
+    )
+    return nm
+
+
 def _award_nm(uid, amount, reason=""):
-    ensure_stats_row(uid)
-    with get_conn() as c:
-        c.execute(
-            "UPDATE user_stats SET nautical_miles = nautical_miles + ? WHERE user_id = ?",
-            (amount, uid),
-        )
-        nm = c.execute(
-            "SELECT nautical_miles FROM user_stats WHERE user_id = ?", (uid,)
-        ).fetchone()["nautical_miles"]
-        rank, _, _ = rank_for_miles(nm)
-        c.execute(
-            "UPDATE user_stats SET rank_name = ?, rank_level = ? WHERE user_id = ?",
-            (rank["name"], rank["level"], uid),
-        )
+    with write_tx() as c:
+        nm = _award_nm_in_tx(c, uid, amount)
     if reason:
         log.info("NM +%d to %s (%s) — total %d NM", amount, uid, reason, nm)
     return nm
 
 
-def _add_to_array(uid, column, value):
-    """Add a value once to a JSON-array column."""
-    ensure_stats_row(uid)
-    with get_conn() as c:
-        row = c.execute(f"SELECT {column} FROM user_stats WHERE user_id = ?", (uid,)).fetchone()  # noqa: S608
-        arr = json.loads(row[column] or "[]")
-        if value not in arr:
-            arr.append(value)
+def _seed_if_needed():
+    now_iso = _utc_now().isoformat()
+    with write_tx() as c:
+        for course in SEED_COURSES:
             c.execute(
-                f"UPDATE user_stats SET {column} = ? WHERE user_id = ?",  # noqa: S608
-                (json.dumps(arr), uid),
+                "INSERT OR IGNORE INTO courses (slug, data, is_active, created_at) "
+                "VALUES (?, ?, 1, ?)",
+                (course["slug"], json.dumps(course), now_iso),
             )
 
 
-def _seed_if_needed():
-    with get_conn() as c:
-        for course in SEED_COURSES:
-            exists = c.execute("SELECT 1 FROM courses WHERE slug = ?", (course["slug"],)).fetchone()
-            if not exists:
-                c.execute(
-                    "INSERT INTO courses (slug, data, is_active, created_at) VALUES (?, ?, 1, ?)",
-                    (course["slug"], json.dumps(course), datetime.utcnow().isoformat()),
-                )
-
-
 def course_by_slug(slug):
-    with get_conn() as c:
+    with read_conn() as c:
         row = c.execute("SELECT data FROM courses WHERE slug = ?", (slug,)).fetchone()
     return json.loads(row["data"]) if row else None
 
 
 def active_courses():
-    with get_conn() as c:
+    with read_conn() as c:
         rows = c.execute("SELECT data FROM courses WHERE is_active = 1").fetchall()
     return [json.loads(r["data"]) for r in rows]
 
 
 def enrollment_exists(uid, slug):
-    with get_conn() as c:
+    with read_conn() as c:
         return (
             c.execute(
                 "SELECT 1 FROM enrollments WHERE user_id = ? AND course_slug = ?", (uid, slug)
@@ -205,37 +263,74 @@ def enrollment_exists(uid, slug):
 
 
 def list_enrollment_slugs(uid):
-    with get_conn() as c:
+    with read_conn() as c:
         rows = c.execute("SELECT course_slug FROM enrollments WHERE user_id = ?", (uid,)).fetchall()
     return [r["course_slug"] for r in rows]
 
 
-def add_enrollment(uid, slug):
-    with get_conn() as c:
-        c.execute(
+def enroll_and_reward(uid, slug) -> bool:
+    """Atomically enrol user in course and award NM_ENROLL once."""
+    with write_tx() as c:
+        c.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+        cur = c.execute(
             "INSERT OR IGNORE INTO enrollments (user_id, course_slug, enrolled_at) "
             "VALUES (?, ?, ?)",
-            (uid, slug, datetime.utcnow().isoformat()),
+            (uid, slug, _utc_now().isoformat()),
         )
+        if cur.rowcount != 1:
+            return False
         c.execute(
             "UPDATE user_stats SET courses_enrolled = courses_enrolled + 1 WHERE user_id = ?",
             (uid,),
         )
+        nm = _award_nm_in_tx(c, uid, NM_ENROLL)
+    log.info("NM +%d to %s (enrolled %s) — total %d NM", NM_ENROLL, uid, slug, nm)
+    return True
 
 
-def record_login(uid, now, streak):
-    ensure_stats_row(uid)
-    with get_conn() as c:
+def record_daily_login(uid, now: datetime) -> bool:
+    """Atomically record login, update streak, and award daily NM at most once per UTC day."""
+    awarded_daily = False
+    with write_tx() as c:
+        c.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+        row = c.execute(
+            "SELECT streak_days, last_login FROM user_stats WHERE user_id = ?", (uid,)
+        ).fetchone()
+        streak = row["streak_days"] if row else 0
+        last_iso = row["last_login"] if row else None
+
+        if last_iso:
+            last = datetime.fromisoformat(last_iso)
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=UTC)
+            days_since = (now.date() - last.date()).days
+            if days_since == 1:
+                streak += 1
+                awarded_daily = True
+            elif days_since > 1:
+                streak = 1
+                awarded_daily = True
+            else:
+                streak = max(1, streak)
+        else:
+            streak = 1
+            awarded_daily = True
+
         c.execute(
             "UPDATE user_stats SET total_logins = total_logins + 1, "
             "last_login = ?, streak_days = ? "
             "WHERE user_id = ?",
             (now.isoformat(), streak, uid),
         )
+        if awarded_daily:
+            nm = _award_nm_in_tx(c, uid, NM_DAILY_LOGIN)
+    if awarded_daily:
+        log.info("NM +%d to %s (daily login) — total %d NM", NM_DAILY_LOGIN, uid, nm)
+    return awarded_daily
 
 
 def leaderboard_rows(limit):
-    with get_conn() as c:
+    with read_conn() as c:
         return c.execute(
             "SELECT s.*, u.username FROM user_stats s "
             "LEFT JOIN users u ON u.id = CAST(s.user_id AS INTEGER) "
@@ -245,12 +340,71 @@ def leaderboard_rows(limit):
 
 
 # ---------------------------------------------------------------------------
-# Authorisation
+# Security, CSRF, Rate Limiting & Authorisation
 # ---------------------------------------------------------------------------
+def _is_json_request() -> bool:
+    return bool(request.is_json or request.path.endswith(("/complete", "/simulation/submit")))
+
+
+def get_csrf_token() -> str:
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+def _is_rate_limited(bucket_key: str) -> bool:
+    max_attempts = int(os.getenv("AUTH_RATE_LIMIT", "15"))
+    if max_attempts <= 0:
+        return False
+    now_ts = time.monotonic()
+    cutoff = now_ts - _AUTH_WINDOW_SECONDS
+    with _AUTH_LOCK:
+        stale_keys = [
+            k for k, ts_list in _AUTH_ATTEMPTS.items() if not ts_list or ts_list[-1] < cutoff
+        ]
+        for k in stale_keys:
+            del _AUTH_ATTEMPTS[k]
+        recent = [ts for ts in _AUTH_ATTEMPTS.get(bucket_key, []) if ts >= cutoff]
+        if len(recent) >= max_attempts:
+            _AUTH_ATTEMPTS[bucket_key] = recent
+            return True
+        recent.append(now_ts)
+        _AUTH_ATTEMPTS[bucket_key] = recent
+        return False
+
+
+@app.before_request
+def _enforce_csrf():
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return None
+    if not app.config.get("CSRF_ENABLED", True):
+        return None
+    expected = session.get("_csrf_token")
+    supplied = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token") or ""
+    if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+        if _is_json_request():
+            return jsonify({"ok": False, "error": "invalid csrf token"}), 400
+        return "Bad Request: missing or invalid CSRF token.", 400
+    return None
+
+
+@app.after_request
+def _set_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    return response
+
+
 def login_required(f):
     @wraps(f)
     def _wrap(*args, **kwargs):
         if "user_id" not in session:
+            if _is_json_request():
+                return jsonify({"ok": False, "error": "authentication required"}), 401
             flash("Please log in to access this page.", "warning")
             return redirect(url_for("login"))
         return f(*args, **kwargs)
@@ -259,11 +413,12 @@ def login_required(f):
 
 
 @app.context_processor
-def _inject_nav_nm():
+def _inject_template_globals():
+    nav_nm = None
     if "user_id" in session:
         s = _get_stats(session["user_id"])
-        return {"nav_nm": s["nautical_miles"]}
-    return {"nav_nm": None}
+        nav_nm = s["nautical_miles"]
+    return {"nav_nm": nav_nm, "csrf_token": get_csrf_token}
 
 
 # ---------------------------------------------------------------------------
@@ -279,23 +434,28 @@ def register():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
     if request.method == "POST":
+        if _is_rate_limited(f"register:{request.remote_addr or 'local'}"):
+            flash("Too many registration attempts. Please wait a minute and try again.", "warning")
+            return render_template("register.html"), 429
         try:
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
 
-            if len(username) < 3:
-                flash("Username must be at least 3 characters.", "danger")
+            if not _USERNAME_RE.match(username):
+                flash("Username must be 3 to 32 characters with no spaces.", "danger")
                 return redirect(url_for("register"))
-            if len(password) < 6:
-                flash("Password must be at least 6 characters.", "danger")
+            if len(password) < 6 or len(password) > 128:
+                flash("Password must be between 6 and 128 characters.", "danger")
                 return redirect(url_for("register"))
             if find_user_by_username(username):
                 flash("That username is already taken — try another.", "danger")
                 return redirect(url_for("register"))
 
-            is_first = count_users() == 0
-            uid = create_user(username, generate_password_hash(password), is_first)
-            ensure_stats_row(uid)
+            try:
+                create_user(username, generate_password_hash(password))
+            except sqlite3.IntegrityError:
+                flash("That username is already taken — try another.", "danger")
+                return redirect(url_for("register"))
 
             flash("Account created — welcome aboard! Please log in.", "success")
             return redirect(url_for("login"))
@@ -313,6 +473,9 @@ def login():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
     if request.method == "POST":
+        if _is_rate_limited(f"login:{request.remote_addr or 'local'}"):
+            flash("Too many login attempts. Please wait a minute and try again.", "warning")
+            return render_template("login.html"), 429
         try:
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
@@ -323,35 +486,16 @@ def login():
                 return redirect(url_for("login"))
 
             uid = str(user["id"])
+            session.clear()
+            session.permanent = True
             session["user_id"] = uid
             session["username"] = user["username"]
             session["is_admin"] = bool(user["is_admin"])
+            session["_csrf_token"] = secrets.token_urlsafe(32)
 
-            now = datetime.utcnow()
-            stats_row = _get_stats(uid)
-            last_iso = None
-            with get_conn() as c:
-                r = c.execute(
-                    "SELECT last_login FROM user_stats WHERE user_id = ?", (uid,)
-                ).fetchone()
-                if r:
-                    last_iso = r["last_login"]
+            record_daily_login(uid, _utc_now())
 
-            streak = stats_row["streak_days"]
-            if last_iso:
-                last = datetime.fromisoformat(last_iso)
-                days_since = (now.date() - last.date()).days
-                if days_since == 1:
-                    streak += 1
-                elif days_since > 1:
-                    streak = 1
-            else:
-                streak = 1
-
-            record_login(uid, now, streak)
-            _award_nm(uid, NM_DAILY_LOGIN, "daily login")
-
-            flash(f"Welcome back, {username}! ⚓", "success")
+            flash(f"Welcome back, {user['username']}!", "success")
             return redirect(url_for("dashboard"))
 
         except Exception:
@@ -362,7 +506,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     flash("Logged out. Fair winds!", "info")
@@ -515,9 +659,7 @@ def enroll_course(slug):
         flash("Course not found.", "danger")
         return redirect(url_for("courses_catalog"))
 
-    if not enrollment_exists(uid, slug):
-        add_enrollment(uid, slug)
-        _award_nm(uid, NM_ENROLL, f"enrolled {slug}")
+    if enroll_and_reward(uid, slug):
         flash(f"Enrolled in {c['title']}! +{NM_ENROLL} NM awarded.", "success")
     else:
         flash("Already enrolled in this course.", "info")
@@ -571,26 +713,50 @@ def lesson(slug, mod_id, lesson_id):
 @login_required
 def complete_lesson(slug, mod_id, lesson_id):
     uid = session["user_id"]
+    c = course_by_slug(slug)
+    if not c:
+        return jsonify({"ok": False, "error": "course not found"}), 404
+
+    module = next((m for m in c.get("modules", []) if m["id"] == mod_id), None)
+    lesson_doc = (
+        next((les for les in module.get("lessons", []) if les["id"] == lesson_id), None)
+        if module
+        else None
+    )
+    if not lesson_doc:
+        return jsonify({"ok": False, "error": "lesson not found"}), 404
+
+    if not enrollment_exists(uid, slug):
+        return jsonify({"ok": False, "error": "enrolment required"}), 403
+
     full_id = f"{slug}/{mod_id}/{lesson_id}"
-    stats = _get_stats(uid)
-
-    if full_id in stats["lessons_completed"]:
-        return jsonify({"awarded": 0, "already_done": True, "ok": True})
-
-    _add_to_array(uid, "lessons_completed", full_id)
-    new_total = _award_nm(uid, NM_LESSON, f"lesson {full_id}")
+    valid_ids = {
+        f"{slug}/{m['id']}/{les['id']}"
+        for m in c.get("modules", [])
+        for les in m.get("lessons", [])
+    }
 
     bonus = 0
-    c = course_by_slug(slug)
-    if c:
-        lesson_count = sum(len(m["lessons"]) for m in c.get("modules", []))
-        stats2 = _get_stats(uid)
-        done = len([les for les in stats2["lessons_completed"] if les.startswith(slug + "/")])
-        if done >= lesson_count:
-            bonus = NM_COURSE_COMPLETE
-            _award_nm(uid, bonus, f"course complete {slug}")
-            new_total += bonus
+    with write_tx() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+        row = conn.execute(
+            "SELECT lessons_completed FROM user_stats WHERE user_id = ?", (uid,)
+        ).fetchone()
+        completed = json.loads(row["lessons_completed"] or "[]")
+        if full_id in completed:
+            return jsonify({"awarded": 0, "already_done": True, "ok": True})
 
+        completed.append(full_id)
+        conn.execute(
+            "UPDATE user_stats SET lessons_completed = ? WHERE user_id = ?",
+            (json.dumps(completed), uid),
+        )
+        new_total = _award_nm_in_tx(conn, uid, NM_LESSON)
+        if valid_ids and valid_ids.issubset(set(completed)):
+            bonus = NM_COURSE_COMPLETE
+            new_total = _award_nm_in_tx(conn, uid, bonus)
+
+    log.info("NM +%d to %s (lesson %s) — total %d NM", NM_LESSON + bonus, uid, full_id, new_total)
     rank, _, _ = rank_for_miles(new_total)
     return jsonify(
         {
@@ -635,26 +801,51 @@ def simulation(slug):
 @login_required
 def submit_simulation(slug):
     uid = session["user_id"]
-    data = request.get_json(silent=True) or {}
-    score = max(0, min(100, int(data.get("score", 0))))
-
     c = course_by_slug(slug)
     if not c or not c.get("simulation"):
-        return jsonify({"ok": False, "error": "not found"})
+        return jsonify({"ok": False, "error": "not found"}), 404
 
+    if not enrollment_exists(uid, slug):
+        return jsonify({"ok": False, "error": "enrolment required"}), 403
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "score" not in data:
+        return jsonify({"ok": False, "error": "invalid score"}), 400
+    raw_score = data.get("score")
+    if raw_score is None or isinstance(raw_score, bool):
+        return jsonify({"ok": False, "error": "invalid score"}), 400
+    try:
+        parsed_score = float(raw_score)
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "invalid score"}), 400
+    if not math.isfinite(parsed_score):
+        return jsonify({"ok": False, "error": "invalid score"}), 400
+
+    score = max(0, min(100, round(parsed_score)))
     sim = c["simulation"]
     pass_score = sim.get("pass_score", 60)
     max_nm = sim.get("max_nm", 60)
     passed = score >= pass_score
 
-    stats = _get_stats(uid)
-    already = slug in stats.get("simulations_completed", [])
     awarded = 0
+    with write_tx() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
+        row = conn.execute(
+            "SELECT simulations_completed FROM user_stats WHERE user_id = ?", (uid,)
+        ).fetchone()
+        sims_completed = json.loads(row["simulations_completed"] or "[]")
+        already = slug in sims_completed
+        if passed and not already:
+            awarded = int(max_nm * score / 100)
+            sims_completed.append(slug)
+            conn.execute(
+                "UPDATE user_stats SET simulations_completed = ? WHERE user_id = ?",
+                (json.dumps(sims_completed), uid),
+            )
+            nm = _award_nm_in_tx(conn, uid, awarded)
 
-    if passed and not already:
-        awarded = int(max_nm * score / 100)
-        _award_nm(uid, awarded, f"sim {slug} score {score}")
-        _add_to_array(uid, "simulations_completed", slug)
+    if awarded > 0:
+        log.info("NM +%d to %s (sim %s score %d) — total %d NM", awarded, uid, slug, score, nm)
 
     return jsonify(
         {
@@ -723,15 +914,31 @@ def profile():
     )
 
 
+@app.route("/profile/delete", methods=["POST"])
+@login_required
+def delete_account():
+    uid = session["user_id"]
+    expected_username = session.get("username", "")
+    confirm_username = request.form.get("confirm_username", "").strip()
+    if not expected_username or confirm_username != expected_username:
+        flash("Type your exact username to confirm account deletion.", "warning")
+        return redirect(url_for("profile"))
+
+    delete_user_account(uid)
+    session.clear()
+    flash("Your account and personal data have been deleted.", "info")
+    return redirect(url_for("login"))
+
+
 @app.route("/health")
 def health():
     try:
-        with get_conn() as c:
+        with read_conn() as c:
             c.execute("SELECT 1")
-        db_ok = "connected"
+        return {"status": "ok", "db": "connected"}, 200
     except Exception:
-        db_ok = "error"
-    return {"status": "ok", "db": db_ok}, 200
+        log.exception("Database health check failed")
+        return {"status": "error", "db": "error"}, 503
 
 
 # Initialise and seed the database as soon as the app is imported (works under
