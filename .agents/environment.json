@@ -1,0 +1,9 @@
+{
+  "install": "if [ ! -x .venv/bin/pip ]; then python3 -m venv .venv; fi; .venv/bin/pip install --no-input -r requirements-dev.txt; npm ci --no-audit --no-fund; if [ -f \"$HOME/.bashrc\" ]; then sed -i '/case \\$- in/,/esac/d' \"$HOME/.bashrc\" 2>/dev/null || true; line=\"export PATH=\\\"$PWD/.venv/bin:\\$PATH\\\"\"; grep -qxF \"$line\" \"$HOME/.bashrc\" || printf '\\n%s\\n' \"$line\" >> \"$HOME/.bashrc\"; fi",
+  "terminals": [
+    {
+      "name": "LurniqHub Server",
+      "command": ".venv/bin/python src/app.py"
+    }
+  ]
+}
