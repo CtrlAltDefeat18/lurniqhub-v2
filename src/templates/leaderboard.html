@@ -17,7 +17,7 @@
 
     <!-- 2nd -->
     <div class="card p-5 text-center animate-in {{ 'ring-1 ring-ocean-500/40' if board[1].is_current }}">
-      <div class="text-4xl mb-2">🥈</div>
+      <div class="mb-2"><span class="material-icons-round text-slate-300" style="font-size:36px">military_tech</span></div>
       <div class="w-12 h-12 rounded-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center text-xl font-bold text-white mx-auto mb-3">
         {{ board[1].username[0].upper() }}
       </div>
@@ -28,7 +28,7 @@
 
     <!-- 1st (taller) -->
     <div class="card p-6 text-center -mt-4 animate-in {{ 'ring-1 ring-ocean-500/40' if board[0].is_current }}" style="border-color:rgba(245,184,61,.25);background:linear-gradient(180deg,rgba(245,184,61,.06),#0F1629)">
-      <div class="text-5xl mb-2">🏆</div>
+      <div class="mb-2"><span class="material-icons-round text-amber-400" style="font-size:44px">emoji_events</span></div>
       <div class="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold text-white mx-auto mb-3"
            style="background:linear-gradient(135deg,#F5B83D,#E58C00)">
         {{ board[0].username[0].upper() }}
@@ -40,7 +40,7 @@
 
     <!-- 3rd -->
     <div class="card p-5 text-center animate-in {{ 'ring-1 ring-ocean-500/40' if board[2].is_current }}">
-      <div class="text-4xl mb-2">🥉</div>
+      <div class="mb-2"><span class="material-icons-round text-orange-400" style="font-size:36px">military_tech</span></div>
       <div class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-600 to-orange-800 flex items-center justify-center text-xl font-bold text-white mx-auto mb-3">
         {{ board[2].username[0].upper() }}
       </div>
@@ -108,7 +108,7 @@
             <!-- Streak -->
             <td class="px-5 py-3.5 text-right hidden sm:table-cell">
               {% if entry.streak_days > 0 %}
-              <span class="text-amber-400 text-sm">🔥 {{ entry.streak_days }}d</span>
+              <span class="text-amber-400 text-sm inline-flex items-center gap-1 justify-end"><span class="material-icons-round" style="font-size:15px">local_fire_department</span>{{ entry.streak_days }}d</span>
               {% else %}
               <span class="text-slate-700">—</span>
               {% endif %}
@@ -122,7 +122,7 @@
 
   {% if current_user_rank %}
   <div class="mt-4 text-center">
-    <button onclick="document.getElementById('my-row')?.scrollIntoView({behavior:'smooth',block:'center'})"
+    <button type="button" onclick="document.getElementById('my-row')?.scrollIntoView({behavior:'smooth',block:'center'})"
             class="text-sm text-ocean-400 hover:text-ocean-300 transition-colors font-medium flex items-center gap-1.5 mx-auto">
       <span class="material-icons-round" style="font-size:16px">person_pin</span>
       Your rank: #{{ current_user_rank }}
@@ -143,14 +143,4 @@
   {% endif %}
 
 </div>
-
-{% block scripts %}
-<script>
-  if (typeof gsap !== 'undefined' && gsap.utils && gsap.to) {
-    gsap.utils.toArray('.animate-in').forEach((el, i) => {
-      gsap.to(el, { opacity:1, y:0, duration:.4, delay: i*0.1, ease:'power2.out' });
-    });
-  }
-</script>
-{% endblock %}
 {% endblock %}

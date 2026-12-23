@@ -234,9 +234,10 @@ async function markComplete() {
   btn.innerHTML = '<span class="material-icons-round animate-spin" style="font-size:16px">sync</span>';
 
   try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const res = await fetch('{{ url_for("complete_lesson", slug=course.slug, mod_id=module.id, lesson_id=lesson.id) }}', {
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json', 'X-CSRF-Token': csrf},
     });
     const data = await res.json();
 
@@ -249,7 +250,8 @@ async function markComplete() {
       toast.style.cssText = 'background:linear-gradient(135deg,#2E8EF7,#39D5C8)';
       toast.innerHTML = `<span class="material-icons-round" style="font-size:20px">anchor</span>+${data.awarded} NM earned!`;
       document.body.appendChild(toast);
-      if (typeof gsap !== 'undefined' && gsap.from && gsap.to) {
+      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!rm && typeof gsap !== 'undefined' && gsap.from && gsap.to) {
         gsap.from(toast, {y:20, opacity:0, duration:.4});
         gsap.to(toast,  {y:-10, opacity:0, duration:.4, delay:2.5, onComplete:()=>toast.remove()});
       } else {
@@ -261,6 +263,9 @@ async function markComplete() {
       const nb = document.getElementById('next-btn');
       if (nb) { nb.classList.add('ring-2','ring-offset-2','ring-ocean-500'); }
       {% endif %}
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Try again';
     }
   } catch(e) {
     btn.disabled = false;

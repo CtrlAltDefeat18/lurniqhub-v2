@@ -45,13 +45,17 @@ gunicorn --chdir src app:app
 
 Set environment variables before starting the application:
 
-| Variable        | Default              | Purpose                                               |
-| --------------- | -------------------- | ----------------------------------------------------- |
-| `SECRET_KEY`    | Development-only key | Flask session signing; set a real value in production |
-| `DATABASE_PATH` | `data/lurniqhub.db`  | SQLite database location                              |
-| `HOST`          | `127.0.0.1`          | Bind address for `python src/app.py`                  |
-| `PORT`          | `8080`               | Bind port for `python src/app.py`                     |
-| `FLASK_DEBUG`   | Disabled             | Set to `1` for the direct development server          |
+| Variable                | Default              | Purpose                                                                     |
+| ----------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `SECRET_KEY`            | Development-only key | Flask session signing; required in production (`FLASK_ENV=production`)      |
+| `FLASK_ENV`             | Unset                | Set to `production` to enforce `SECRET_KEY`, secure cookies and `ProxyFix`  |
+| `DATABASE_PATH`         | `data/lurniqhub.db`  | SQLite database location                                                    |
+| `SESSION_COOKIE_SECURE` | Enabled in prod      | Set to `1` to mark session cookies `Secure` over HTTPS                      |
+| `TRUST_PROXY`           | Enabled in prod      | Set to `1` to trust `X-Forwarded-*` headers behind a proxy                  |
+| `AUTH_RATE_LIMIT`       | `15`                 | Max `POST /login` or `POST /register` attempts per IP/minute (`0` disables) |
+| `HOST`                  | `127.0.0.1`          | Bind address for `python src/app.py`                                        |
+| `PORT`                  | `8080`               | Bind port for `python src/app.py`                                           |
+| `FLASK_DEBUG`           | Disabled             | Set to `1` for the direct development server                                |
 
 Example:
 
@@ -62,19 +66,19 @@ python src/app.py
 ```
 
 Course content is defined in `src/seed_data.py` and inserted into the
-database when the dashboard, course catalogue or course-detail route first
-needs it. Existing course rows are not overwritten automatically.
+database at application import (and guarded on catalogue requests) using
+`INSERT OR IGNORE`. Existing course rows are not overwritten automatically.
 
 ## Main routes
 
 - `/` — redirect to the dashboard or login
-- `/register`, `/login`, `/logout` — account lifecycle
+- `/register`, `/login`, `POST /logout` — account lifecycle
 - `/dashboard` — learner progress and ranking summary
 - `/courses` and `/courses/<slug>` — course catalogue and details
 - `/courses/<slug>/module/...` — lessons and completion
 - `/courses/<slug>/simulation` — interactive helm simulation
-- `/leaderboard`, `/profile`, `/opportunities` — learner views
-- `/health` — public SQLite connectivity check
+- `/leaderboard`, `/profile`, `POST /profile/delete`, `/opportunities` — learner views and POPIA account deletion
+- `/health` — public SQLite connectivity check (`200` when connected, `503` on DB error)
 
 ## Test it
 
@@ -82,9 +86,10 @@ needs it. Existing course rows are not overwritten automatically.
 python test_smoke.py
 ```
 
-The smoke test uses a temporary database and exercises registration, login,
-protected pages, enrolment, lesson completion, simulation scoring, rewards,
-rank promotion and the health endpoint.
+The smoke test uses a temporary database and exercises security headers, CSRF
+validation, registration, login, `POST /logout`, protected pages, enrolment
+guards, lesson completion, simulation scoring validation, rewards, rank
+promotion, POPIA account deletion and the health endpoint.
 
 ## Repository guide
 

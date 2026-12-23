@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}LurniqHub{% endblock %}</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 
   <style>
     *{box-sizing:border-box}
@@ -52,11 +53,13 @@
     .progress-bar{background:rgba(255,255,255,.06);border-radius:9999px;overflow:hidden}
     .progress-fill{background:linear-gradient(90deg,#2E8EF7,#39D5C8);border-radius:9999px;height:100%;transition:width 1s cubic-bezier(.4,0,.2,1)}
     .rank-badge{background:linear-gradient(135deg,rgba(46,142,247,.15),rgba(57,213,200,.08));border:1px solid rgba(46,142,247,.3);border-radius:.625rem;padding:.25rem .75rem;font-size:.75rem;font-weight:600;color:#93C5FD}
-    .animate-in{opacity:0;transform:translateY(16px)}
     @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
     .fade-up{animation:fadeUp .5s ease forwards}
     @keyframes pulse-ring{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
     .pulse{animation:pulse-ring 2.5s ease-in-out infinite}
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+    }
   </style>
 
   {% block head %}{% endblock %}
@@ -126,15 +129,18 @@
               <span class="material-icons-round text-ocean-400" style="font-size:16px">person</span>My Profile
             </a>
             <div class="border-t border-white/8 my-1.5"></div>
-            <a href="{{ url_for('logout') }}"
-               class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-white/5 transition-all">
-              <span class="material-icons-round" style="font-size:16px">logout</span>Log out
-            </a>
+            <form method="POST" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit"
+                      class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left text-red-400 hover:text-red-300 hover:bg-white/5 transition-all">
+                <span class="material-icons-round" style="font-size:16px">logout</span>Log out
+              </button>
+            </form>
           </div>
         </div>
 
         <!-- Mobile menu toggle -->
-        <button @click="mob=!mob" class="md:hidden p-2 rounded-lg hover:bg-white/5 text-slate-400">
+        <button type="button" @click="mob=!mob" aria-label="Toggle navigation menu" class="md:hidden p-2 rounded-lg hover:bg-white/5 text-slate-400">
           <span class="material-icons-round" style="font-size:20px">menu</span>
         </button>
       </div>
@@ -147,6 +153,12 @@
     <a href="{{ url_for('courses_catalog') }}" class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">school</span>Courses</a>
     <a href="{{ url_for('leaderboard') }}"  class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">military_tech</span>Rankings</a>
     <a href="{{ url_for('opportunities') }}"  class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">work</span>Careers</a>
+    <form method="POST" action="{{ url_for('logout') }}" class="pt-1 border-t border-white/5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-left text-red-400 hover:bg-white/5 hover:text-red-300">
+        <span class="material-icons-round" style="font-size:16px">logout</span>Log out
+      </button>
+    </form>
   </div>
 </nav>
 {% endif %}
@@ -166,7 +178,7 @@
         {% if cat == 'success' %}check_circle{% elif cat == 'danger' %}error{% elif cat == 'warning' %}warning{% else %}info{% endif %}
       </span>
       <p class="text-sm flex-1 leading-snug">{{ msg }}</p>
-      <button onclick="this.closest('.flash-msg').remove()" class="text-white/30 hover:text-white/70 ml-1 flex-shrink-0">
+      <button type="button" aria-label="Dismiss message" onclick="this.closest('.flash-msg').remove()" class="text-white/30 hover:text-white/70 ml-1 flex-shrink-0">
         <span class="material-icons-round" style="font-size:15px">close</span>
       </button>
     </div>
@@ -182,8 +194,9 @@
 <script>
   // Auto-dismiss flashes
   setTimeout(() => {
+    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll('.flash-msg').forEach(el => {
-      if (typeof gsap !== 'undefined' && gsap.to) {
+      if (!rm && typeof gsap !== 'undefined' && gsap.to) {
         gsap.to(el, {opacity:0, x:16, duration:.35, onComplete:()=>el.remove()});
       } else {
         el.remove();

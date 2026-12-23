@@ -89,13 +89,15 @@
       </div>
     </div>
     {% else %}
-    <div class="mt-6 text-center text-sm text-wave-400 font-semibold">⭐ Maximum rank achieved — Fleet Admiral!</div>
+    <div class="mt-6 text-center text-sm text-wave-400 font-semibold flex items-center justify-center gap-1.5">
+      <span class="material-icons-round" style="font-size:18px">stars</span>Maximum rank achieved — Fleet Admiral!
+    </div>
     {% endif %}
   </div>
 
   <!-- Enrolled courses -->
   {% if enrolled_slugs %}
-  <div class="card p-6 animate-in">
+  <div class="card p-6 mb-6 animate-in">
     <h2 class="text-lg font-bold text-white mb-4">Enrolled Courses</h2>
     <div class="flex flex-wrap gap-2">
       {% for slug in enrolled_slugs %}
@@ -109,6 +111,36 @@
   </div>
   {% endif %}
 
+  <!-- Data privacy & account deletion (POPIA) -->
+  <div class="card p-6 animate-in" style="border-color:rgba(239,68,68,.2)">
+    <div class="flex items-start gap-3 mb-4">
+      <span class="material-icons-round text-red-400 mt-0.5" style="font-size:20px">privacy_tip</span>
+      <div>
+        <h2 class="text-base font-bold text-white">Data Privacy and Account Deletion</h2>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          In line with POPIA, you can permanently delete your LurniqHub account, course enrolments, and progress records at any time. This action cannot be undone.
+        </p>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('delete_account') }}" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="flex-1">
+        <label for="id_confirm_username" class="block text-xs font-medium text-slate-400 mb-1.5">
+          Type <span class="text-white font-semibold">{{ session.get('username', '') }}</span> to confirm
+        </label>
+        <input id="id_confirm_username" type="text" name="confirm_username" required autocomplete="off"
+               placeholder="{{ session.get('username', '') }}"
+               class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-red-500 transition-all"
+               style="background:#0A0E1A">
+      </div>
+      <button type="submit"
+              class="px-5 py-2.5 rounded-xl text-sm font-semibold text-red-200 border border-red-500/40 hover:bg-red-500/20 transition-all flex items-center justify-center gap-2"
+              style="background:rgba(239,68,68,.12)">
+        <span class="material-icons-round" style="font-size:16px">delete_forever</span>Delete Account
+      </button>
+    </form>
+  </div>
+
 </div>
 
 {% block scripts %}
@@ -117,21 +149,20 @@
 {% set current_level = (rank.level) if rank is defined and rank.level is defined else 1 %}
 <script>
   // Animate rank progress line
-  setTimeout(() => {
+  (() => {
     const totalRanks = {{ total_ranks }};
     const currentLevel = {{ current_level }};
     const denom = Math.max(1, totalRanks - 1);
     const pct = Math.min(100, ((currentLevel - 1) / denom) * 100);
     const line = document.getElementById('rank-progress-line');
-    if (line) line.style.width = pct + '%';
-  }, 300);
-  if (typeof gsap !== 'undefined' && gsap.utils && typeof gsap.to === 'function') {
-    if (typeof gsap !== 'undefined' && gsap.utils && gsap.to) {
-      gsap.utils.toArray('.animate-in').forEach((el, i) => {
-        gsap.to(el, { opacity:1, y:0, duration:.4, delay: i*0.07, ease:'power2.out' });
-      });
+    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!line) return;
+    if (rm) {
+      line.style.width = pct + '%';
+    } else {
+      setTimeout(() => { line.style.width = pct + '%'; }, 300);
     }
-  }
+  })();
 </script>
 {% endblock %}
 {% endblock %}

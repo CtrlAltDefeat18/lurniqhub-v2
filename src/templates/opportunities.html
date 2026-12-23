@@ -54,14 +54,4 @@
   </div>
 
 </div>
-
-{% block scripts %}
-<script>
-  if (typeof gsap !== 'undefined' && gsap.utils && gsap.to) {
-    gsap.utils.toArray('.animate-in').forEach((el, i) => {
-      gsap.to(el, { opacity:1, y:0, duration:.4, delay: i*0.04, ease:'power2.out' });
-    });
-  }
-</script>
-{% endblock %}
 {% endblock %}
