@@ -1,0 +1,81 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lurniqhub:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY:-}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      DATABASE_PATH: /data/lurniqhub.db
+      TRUST_PROXY: "1"
+    volumes:
+      - sqlite_data:/data
+    expose:
+      - "8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backup:
+    image: lurniqhub:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_PATH: /data/lurniqhub.db
+      BACKUP_DIR: /backups
+      AZURE_STORAGE_CONTAINER_SAS_URL: ${AZURE_STORAGE_CONTAINER_SAS_URL:-}
+    command: ["python", "scripts/backup_sqlite.py", "--loop"]
+    volumes:
+      - sqlite_data:/data
+      - sqlite_backups:/backups
+    healthcheck:
+      disable: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  sqlite_data:
+  sqlite_backups:
+  caddy_data:
+  caddy_config:

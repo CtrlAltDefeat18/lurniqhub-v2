@@ -72,24 +72,34 @@
                           focus:outline-none focus:border-wave-500 focus:ring-1 focus:ring-wave-500/50 transition-all"
                    style="background:#0F1629" aria-describedby="username-help">
           </div>
-          <p id="username-help" class="text-xs text-slate-600 mt-1.5">Min. 3 characters, no spaces.</p>
+          <p id="username-help" class="text-xs text-slate-400 mt-1.5">3 to 32 characters, no spaces. Visible to classmates and teachers in your school — choose a nickname rather than your full real name.</p>
         </div>
 
         <div>
           <label for="id_password" class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
           <div class="relative" x-data="{show:false}">
-            <span class="material-icons-round absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" style="font-size:17px">lock</span>
+            <span class="material-icons-round absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" style="font-size:17px">lock</span>
             <!-- Provide a default type attribute for non-Alpine environments -->
             <input id="id_password" :type="show?'text':'password'" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="at least 6 characters"
-                   class="w-full pl-10 pr-12 py-3 rounded-xl border border-white/10 text-white placeholder-slate-600 text-sm
+                   class="w-full pl-10 pr-12 py-3 rounded-xl border border-white/10 text-white placeholder-slate-500 text-sm
                           focus:outline-none focus:border-wave-500 focus:ring-1 focus:ring-wave-500/50 transition-all"
                    style="background:#0F1629" aria-describedby="pwd-help">
             <button type="button" @click="show=!show" :aria-pressed="show"
-                    class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors" aria-label="Show or hide password">
+                    class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors" aria-label="Show or hide password">
               <span class="material-icons-round" style="font-size:17px" x-text="show?'visibility_off':'visibility'">visibility</span>
             </button>
           </div>
-          <p id="pwd-help" class="text-xs text-slate-600 mt-1.5">Min. 6 characters.</p>
+          <p id="pwd-help" class="text-xs text-slate-400 mt-1.5">Min. 6 characters.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-white/10" style="background:#0F1629">
+          <label for="id_consent" class="flex items-start gap-3 cursor-pointer">
+            <input id="id_consent" type="checkbox" name="consent" value="1" required
+                   class="mt-1 h-4 w-4 rounded border-white/25 text-wave-500 focus:ring-wave-500/50 flex-shrink-0">
+            <span class="text-xs text-slate-300 leading-relaxed">
+              I have read the <a href="{{ url_for('privacy') }}" class="text-ocean-400 hover:text-ocean-300 underline font-medium">Privacy Notice</a> and confirm that I am registering through an approved school programme (with parent/guardian and school permission if under 18). I understand my username is visible to my school cohort and teachers, and is anonymised whenever rankings are shared externally.
+            </span>
+          </label>
         </div>
 
         <div class="pt-1">
@@ -105,11 +115,12 @@
       <!-- NM first-login preview -->
       <div class="mt-6 flex items-center gap-3 p-3 rounded-xl" style="background:rgba(245,184,61,.06);border:1px solid rgba(245,184,61,.15)">
         <span class="material-icons-round text-amber-400" style="font-size:18px">bolt</span>
-        <p class="text-xs text-amber-300/80">You'll earn <span class="font-semibold text-amber-300">+5 NM</span> just for logging in each day. Start climbing the leaderboard immediately.</p>
+        <p class="text-xs text-amber-300/90">You'll earn <span class="font-semibold text-amber-300">+5 NM</span> just for logging in each day. Start climbing the leaderboard immediately.</p>
       </div>
 
-      <p class="text-center text-sm text-slate-500 mt-5">
-        Already have an account? <a href="{{ url_for('login') }}" class="text-ocean-400 font-medium hover:text-ocean-300 transition-colors">Log in →</a>
+      <p class="text-center text-sm text-slate-400 mt-5">
+        Already have an account? <a href="{{ url_for('login') }}" class="text-ocean-400 font-medium hover:text-ocean-300 transition-colors">Log in</a>
+        · <a href="{{ url_for('privacy') }}" class="text-slate-400 hover:text-slate-200 underline">Privacy Notice</a>
       </p>
     </div>
   </div>

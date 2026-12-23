@@ -12,7 +12,17 @@ import time
 from datetime import UTC, datetime, timedelta
 from functools import wraps
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    flash,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -27,6 +37,8 @@ from seed_data import (
     rank_for_miles,
 )
 
+PRIVACY_NOTICE_VERSION = "23/12/2026"
+
 app = Flask(__name__)
 _PLACEHOLDER_SECRETS = {"change-to-something-random", "dev-secret-key"}
 _is_prod = os.getenv("FLASK_ENV") == "production"
@@ -39,12 +51,15 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = _is_prod or os.getenv("SESSION_COOKIE_SECURE") == "1"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 app.config["CSRF_ENABLED"] = True
+if _is_prod:
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 7
 
 if _is_prod or os.getenv("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # app.py lives in src/, so the repo root is one level up.
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 DB_PATH = os.getenv("DATABASE_PATH", os.path.join(ROOT_DIR, "data", "lurniqhub.db"))
 os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
 
@@ -55,6 +70,7 @@ _USERNAME_RE = re.compile(r"^[^\s]{3,32}$")
 _AUTH_WINDOW_SECONDS = 60.0
 _AUTH_ATTEMPTS: dict[str, list[float]] = {}
 _AUTH_LOCK = threading.Lock()
+_ASSET_VERSION_CACHE: dict[str, str] = {}
 
 
 def _utc_now() -> datetime:
@@ -102,11 +118,13 @@ def init_db():
     with contextlib.closing(get_conn()) as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS users (
-            id          INTEGER PRIMARY KEY AUTOINCREMENT,
-            username    TEXT UNIQUE NOT NULL,
-            password    TEXT NOT NULL,
-            created_at  TEXT NOT NULL,
-            is_admin    INTEGER NOT NULL DEFAULT 0
+            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+            username            TEXT UNIQUE NOT NULL,
+            password            TEXT NOT NULL,
+            created_at          TEXT NOT NULL,
+            is_admin            INTEGER NOT NULL DEFAULT 0,
+            consent_accepted_at TEXT,
+            consent_version     TEXT
         );
 
         CREATE TABLE IF NOT EXISTS courses (
@@ -138,6 +156,14 @@ def init_db():
         """)
         c.commit()
 
+    # Multi-worker safe migration for pre-existing SQLite databases.
+    with write_tx() as c:
+        existing_cols = {row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()}
+        if "consent_accepted_at" not in existing_cols:
+            c.execute("ALTER TABLE users ADD COLUMN consent_accepted_at TEXT")
+        if "consent_version" not in existing_cols:
+            c.execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
+
 
 def find_user_by_username(username):
     with read_conn() as c:
@@ -154,12 +180,22 @@ def count_users():
         return c.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
 
 
-def create_user(username, password_hash):
+def create_user(username, password_hash, consent_version: str = PRIVACY_NOTICE_VERSION):
+    now_iso = _utc_now().isoformat()
     with write_tx() as c:
         is_admin = c.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"] == 0
         cur = c.execute(
-            "INSERT INTO users (username, password, created_at, is_admin) VALUES (?, ?, ?, ?)",
-            (username, password_hash, _utc_now().isoformat(), 1 if is_admin else 0),
+            "INSERT INTO users "
+            "(username, password, created_at, is_admin, consent_accepted_at, consent_version) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                username,
+                password_hash,
+                now_iso,
+                1 if is_admin else 0,
+                now_iso,
+                consent_version,
+            ),
         )
         uid = str(cur.lastrowid)
         c.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
@@ -412,13 +448,32 @@ def login_required(f):
     return _wrap
 
 
+def asset_url(filename: str) -> str:
+    ver = _ASSET_VERSION_CACHE.get(filename)
+    if ver is None:
+        full_path = os.path.join(STATIC_DIR, filename)
+        try:
+            st = os.stat(full_path)
+            ver = f"{int(st.st_mtime):x}{st.st_size:x}"
+        except OSError:
+            ver = "1"
+        if _is_prod:
+            _ASSET_VERSION_CACHE[filename] = ver
+    return url_for("static", filename=filename, v=ver)
+
+
 @app.context_processor
 def _inject_template_globals():
     nav_nm = None
     if "user_id" in session:
         s = _get_stats(session["user_id"])
         nav_nm = s["nautical_miles"]
-    return {"nav_nm": nav_nm, "csrf_token": get_csrf_token}
+    return {
+        "nav_nm": nav_nm,
+        "csrf_token": get_csrf_token,
+        "asset_url": asset_url,
+        "privacy_notice_version": PRIVACY_NOTICE_VERSION,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -427,6 +482,16 @@ def _inject_template_globals():
 @app.route("/")
 def index():
     return redirect(url_for("dashboard") if "user_id" in session else url_for("login"))
+
+
+@app.route("/privacy")
+def privacy():
+    contact_email = os.getenv("PRIVACY_CONTACT_EMAIL", "").strip()
+    return render_template(
+        "privacy.html",
+        privacy_version=PRIVACY_NOTICE_VERSION,
+        privacy_contact_email=contact_email,
+    )
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -440,7 +505,15 @@ def register():
         try:
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
+            consent = request.form.get("consent", "")
 
+            if consent != "1":
+                flash(
+                    "Please read the Privacy Notice and tick the school and parent/guardian "
+                    "consent acknowledgement to create an account.",
+                    "danger",
+                )
+                return redirect(url_for("register"))
             if not _USERNAME_RE.match(username):
                 flash("Username must be 3 to 32 characters with no spaces.", "danger")
                 return redirect(url_for("register"))
@@ -452,7 +525,7 @@ def register():
                 return redirect(url_for("register"))
 
             try:
-                create_user(username, generate_password_hash(password))
+                create_user(username, generate_password_hash(password), PRIVACY_NOTICE_VERSION)
             except sqlite3.IntegrityError:
                 flash("That username is already taken — try another.", "danger")
                 return redirect(url_for("register"))
@@ -885,6 +958,35 @@ def leaderboard():
             current_user_rank = i
 
     return render_template("leaderboard.html", board=board, current_user_rank=current_user_rank)
+
+
+@app.route("/leaderboard/share")
+def leaderboard_share():
+    lb_raw = leaderboard_rows(50)
+    board = []
+    for i, entry in enumerate(lb_raw, 1):
+        r, _, _ = rank_for_miles(entry["nautical_miles"] or 0)
+        board.append(
+            {
+                "rank_pos": i,
+                "label": f"Navigator #{i}",
+                "nautical_miles": entry["nautical_miles"] or 0,
+                "rank_name": r["name"],
+                "rank_level": r["level"],
+                "courses_enrolled": entry["courses_enrolled"] or 0,
+                "streak_days": entry["streak_days"] or 0,
+            }
+        )
+    generated_date = _utc_now().strftime("%d/%m/%Y")
+    resp = make_response(
+        render_template(
+            "leaderboard_share.html",
+            board=board,
+            generated_date=generated_date,
+        )
+    )
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 
 @app.route("/opportunities")

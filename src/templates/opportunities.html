@@ -31,9 +31,16 @@
                 style="background:{{ section.accent }}18;color:{{ section.accent }}">{{ item.tag }}</span>
         </div>
         <p class="text-sm text-slate-400 leading-relaxed flex-1">{{ item.body }}</p>
-        <div class="flex items-center gap-1.5 text-xs mt-1" style="color:{{ section.accent }}99">
-          <span class="material-icons-round" style="font-size:13px">arrow_forward</span>
-          <span>Explore this pathway</span>
+        <div class="pt-2 border-t border-white/6 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-400">Source: {{ item.source }} · Verified {{ item.verified }}</span>
+          {% if item.url %}
+          <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1 font-semibold hover:underline"
+             style="color:{{ section.accent }}">
+            <span>Official source</span>
+            <span class="material-icons-round" style="font-size:14px">open_in_new</span>
+          </a>
+          {% endif %}
         </div>
       </div>
       {% endfor %}

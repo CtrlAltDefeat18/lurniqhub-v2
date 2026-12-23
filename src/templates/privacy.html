@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Privacy Notice (POPIA) — LurniqHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+
+  {% if not session.get('user_id') %}
+  <div class="flex items-center justify-between gap-4 mb-8 pb-4 border-b border-white/10">
+    <a href="{{ url_for('login') }}" class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ocean-500 to-wave-500 flex items-center justify-center">
+        <span class="material-icons-round text-white" style="font-size:17px">sailing</span>
+      </div>
+      <span class="font-bold text-lg text-white">LurniqHub</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <a href="{{ url_for('login') }}" class="btn-ghost px-3.5 py-2 text-xs sm:text-sm">Log in</a>
+      <a href="{{ url_for('register') }}" class="btn-primary px-3.5 py-2 text-xs sm:text-sm">Create account</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="mb-8">
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-ocean-500/15 text-ocean-300 border border-ocean-500/30 mb-3">
+      <span class="material-icons-round" style="font-size:14px">verified_user</span>
+      Protection of Personal Information Act (POPIA), Act 4 of 2013
+    </div>
+    <h1 class="text-3xl font-black text-white mb-2">Privacy Notice &amp; Learner Data Policy</h1>
+    <p class="text-sm text-slate-300">Effective date: {{ privacy_version }} · South Africa</p>
+  </div>
+
+  <div class="space-y-5 text-sm text-slate-300 leading-relaxed">
+
+    <section class="card p-6 space-y-2">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-ocean-400" style="font-size:19px">info</span>
+        1. Who We Are &amp; Purpose of Processing
+      </h2>
+      <p>
+        LurniqHub is an educational web platform designed for South African secondary school learners (Grades 7 to 12), piloted with partner schools including Toli Senior Secondary School in Lusikisiki, Eastern Cape. We process minimal account information solely to save your maritime course progress, award Nautical Miles, and guide you towards verified maritime study and career pathways.
+      </p>
+    </section>
+
+    <section class="card p-6 space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-wave-400" style="font-size:19px">inventory_2</span>
+        2. Minimal Information We Collect
+      </h2>
+      <p>In line with POPIA's data-minimisation requirement, LurniqHub collects only what is strictly needed to run your learning account:</p>
+      <ul class="list-disc pl-5 space-y-1.5 text-slate-300">
+        <li><strong class="text-white">Chosen username:</strong> A nickname or handle (3 to 32 characters). We recommend choosing a nickname rather than your full legal name.</li>
+        <li><strong class="text-white">Password hash:</strong> Stored using cryptographic one-way hashing — your plain-text password is never saved.</li>
+        <li><strong class="text-white">Consent record:</strong> The date, time, and Privacy Notice version accepted when your account was created.</li>
+        <li><strong class="text-white">Learning activity:</strong> Course enrolments, completed lessons and simulator runs, Nautical Miles earned, rank level, and login streak count.</li>
+      </ul>
+      <p class="text-xs text-slate-400 pt-1">
+        We do <strong class="text-slate-200">not</strong> collect South African ID numbers, physical addresses, phone numbers, email addresses, date of birth, GPS location, or third-party advertising cookies.
+      </p>
+    </section>
+
+    <section class="card p-6 space-y-2">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-amber-400" style="font-size:19px">family_restroom</span>
+        3. Learners Under 18 &amp; School / Parent-Guardian Consent
+      </h2>
+      <p>
+        Under Sections 34 and 35 of POPIA, processing the personal information of a child (anyone under 18 years of age) requires authorisation from a competent person (a parent or legal guardian). Learners participate in LurniqHub through an approved school programme where parent or guardian permission is arranged through the school, and each learner confirms school and parent/guardian acknowledgement during registration.
+      </p>
+    </section>
+
+    <section class="card p-6 space-y-2">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-ocean-400" style="font-size:19px">groups</span>
+        4. Classroom Visibility vs External Anonymisation
+      </h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong class="text-white">Inside the school platform:</strong> Your chosen username, rank, Nautical Miles, enrolled course count, and streak are visible to logged-in classmates and to authorised teacher and administrator views to support classroom learning and recognition.</li>
+        <li><strong class="text-white">Shared outside the classroom or school:</strong> Whenever rankings are shared externally via the <a href="{{ url_for('leaderboard_share') }}" class="text-ocean-400 hover:underline font-medium">anonymised public leaderboard</a>, all usernames and initials are automatically stripped and replaced with generic labels (such as <span class="text-slate-200 font-mono text-xs">Navigator #1</span>). Search-engine indexing is disabled on external shares.</li>
+      </ul>
+    </section>
+
+    <section class="card p-6 space-y-2">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-wave-400" style="font-size:19px">lock</span>
+        5. Security, Storage &amp; Retention
+      </h2>
+      <p>
+        Account data is stored in an access-controlled database with encrypted HTTPS transport in production, HTTP-only session cookies, and Cross-Site Request Forgery (CSRF) protection. Records are retained only while your learning account remains active for the school programme (and short-term encrypted operational backups).
+      </p>
+    </section>
+
+    <section class="card p-6 space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="material-icons-round text-ocean-400" style="font-size:19px">manage_accounts</span>
+        6. Your POPIA Rights &amp; How to Contact Us
+      </h2>
+      <p>
+        Learners, parents/guardians, and participating schools have the right to view, correct, object to processing, or permanently delete a learner's account at any time:
+      </p>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong class="text-white">Instant self-service deletion:</strong> Log in, open <a href="{{ url_for('profile') }}" class="text-ocean-400 hover:underline font-medium">My Profile</a>, and use <em>Delete Account</em> to permanently erase your user record, enrolments, and progress statistics.</li>
+        <li>
+          <strong class="text-white">Programme Information Officer / School Coordinator:</strong>
+          {% if privacy_contact_email %}
+            Contact <a href="mailto:{{ privacy_contact_email }}" class="text-ocean-400 hover:underline">{{ privacy_contact_email }}</a> or speak to your school's LurniqHub coordinator.
+          {% else %}
+            Speak to your school's LurniqHub educator/coordinator or the designated Information Officer appointed for your school pilot.
+          {% endif %}
+        </li>
+        <li>
+          <strong class="text-white">Information Regulator (South Africa):</strong> If you have an unresolved privacy complaint, you may contact the Information Regulator at
+          <a href="https://inforegulator.org.za/" target="_blank" rel="noopener noreferrer" class="text-ocean-400 hover:underline">inforegulator.org.za</a>,
+          email <span class="text-slate-200">enquiries@inforegulator.org.za</span>, or telephone <span class="text-slate-200">010 023 5200</span>.
+        </li>
+      </ul>
+    </section>
+
+  </div>
+
+</div>
+{% endblock %}
