@@ -1,3 +1,4 @@
+{% from "_macros.html" import info_tip %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,8 +55,9 @@
         {% if nav_nm is not none %}
         <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
           <span class="material-icons-round text-amber-400" style="font-size:14px">anchor</span>
-          <span class="text-amber-300 text-sm font-semibold">{{ nav_nm | int }}</span>
-          <span class="text-amber-500/50 text-xs">NM</span>
+          <span id="nav-nm-count" class="text-amber-300 text-sm font-semibold">{{ nav_nm | int }}</span>
+          <span class="text-amber-400/70 text-xs">NM</span>
+          {{ info_tip("Nautical Miles (NM) measure your learning progress: +5 NM daily login, +10 NM enrolling in a course, +15 NM per lesson quiz, +25 NM finishing a course, and up to +60 NM passing a bridge simulation.", "right", "How Nautical Miles work", "down") }}
         </div>
         {% endif %}
 

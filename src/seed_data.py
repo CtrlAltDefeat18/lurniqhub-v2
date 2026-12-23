@@ -148,7 +148,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l1",
                         "title": "Reading Nautical Charts",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "A nautical chart is the road map of the sea — except the road moves, "
                             "the surface hides obstacles, and getting it wrong can put a ship on the "
@@ -197,7 +197,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l2",
                         "title": "The Magnetic Compass & Bearings",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "Long before GPS, sailors crossed oceans with a magnetised needle. The "
                             "compass is still mandatory equipment on every ship, because satellites "
@@ -248,7 +248,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l3",
                         "title": "Latitude, Longitude & Position",
-                        "minutes": 10,
+                        "minutes": 2,
                         "intro": (
                             "Every point on Earth has an address: latitude and longitude. Durban sits "
                             "near 29°52'S, 31°02'E. Learn to read, plot and communicate positions "
@@ -304,7 +304,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l1",
                         "title": "Plotting a Course",
-                        "minutes": 14,
+                        "minutes": 2,
                         "intro": (
                             'A passage plan turns "we want to sail to East London" into a sequence of '
                             "safe, checkable legs. Professional crews plan berth-to-berth before "
@@ -349,7 +349,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l2",
                         "title": "Tides, Currents & the Agulhas",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "South Africa's coast is ruled by one of the most powerful ocean currents "
                             "on Earth. Understanding moving water is not optional here — it decides "
@@ -399,7 +399,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l3",
                         "title": "Buoyage & the Rules of the Road",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "The sea has traffic signs and traffic rules. Buoys mark the safe water; "
                             "the International Collision Regulations (COLREGs) decide who gives way. "
@@ -505,7 +505,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l1",
                         "title": "How Marine Diesel Engines Work",
-                        "minutes": 14,
+                        "minutes": 2,
                         "intro": (
                             "The largest reciprocating engines ever built live inside ships. A big "
                             "container ship's main engine can stand four storeys tall, produce over "
@@ -555,7 +555,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l2",
                         "title": "Propellers & Thrust",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "A propeller is a screw that drives through water — early engineers "
                             'literally called it a "screw propeller". How a spinning bronze sculpture '
@@ -606,7 +606,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l3",
                         "title": "Shipboard Electrical Systems",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "A modern ship is a floating town: navigation electronics, cargo cranes, "
                             "galley ovens, reefer containers and emergency systems all need power, "
@@ -661,7 +661,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l1",
                         "title": "Cooling, Lubrication & Fuel Systems",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "An engine producing 50 000 kW also produces ferocious heat and friction. "
                             "Three fluid systems — cooling water, lube oil and fuel — form the "
@@ -711,7 +711,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l2",
                         "title": "Watchkeeping & Maintenance",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "Engine rooms run 24/7, watched in rotating shifts. The engineer of the "
                             "watch reads hundreds of temperatures and pressures, hears problems before "
@@ -817,7 +817,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l1",
                         "title": "Two Currents, Two Worlds",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "Stand at Cape Agulhas and you are at the boundary of two ocean engines. "
                             "To the east, the warm Agulhas Current; to the west, the cold Benguela. "
@@ -868,7 +868,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l2",
                         "title": "Marine Ecosystems of South Africa",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "From kelp forests off Cape Town to coral reefs at Sodwana Bay, South "
                             "Africa packs polar-to-tropical marine habitats into one coastline — "
@@ -925,7 +925,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l1",
                         "title": "Operation Phakisa & Ocean Wealth",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "South Africa's ocean territory is bigger than its land. In 2014 the "
                             'government launched Operation Phakisa ("hurry up" in Sesotho) to unlock '
@@ -976,7 +976,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l2",
                         "title": "Sustainable Fisheries & Aquaculture",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "Fish are renewable — if we let them renew. The science of sustainable "
                             "fishing is a balancing act between feeding people today and keeping "
@@ -1085,7 +1085,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l1",
                         "title": "SOLAS: Rules Written in Loss",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             'On a freezing April night in 1912, the "unsinkable" Titanic sank with '
                             "lifeboats for barely half the people aboard. The world's answer was "
@@ -1131,7 +1131,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l2",
                         "title": "Personal Survival Techniques",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "If you ever go into the sea unplanned, the next ten minutes follow a "
                             "script written by physiology. Knowing the script — cold shock, the 1-10-1 "
@@ -1183,7 +1183,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l3",
                         "title": "Fire On Board",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "At sea there is no fire brigade — the crew is the fire brigade. Ships "
                             "are steel boxes full of fuel, cargo and electricity, so firefighting "
@@ -1240,7 +1240,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l1",
                         "title": "Man Overboard & Search Patterns",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             '"MAN OVERBOARD, STARBOARD SIDE!" From that shout, a choreography '
                             "begins that every bridge team rehearses: mark, turn, point, search. A "
@@ -1292,7 +1292,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l2",
                         "title": "First Aid Far From Help",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "A ship three days from port is its own hospital. Maritime first aid is "
                             "ordinary first aid with one brutal addition: time. You stabilise, you "
@@ -1402,7 +1402,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l1",
                         "title": "The Container Revolution",
-                        "minutes": 11,
+                        "minutes": 2,
                         "intro": (
                             "In 1956 a trucking magnate named Malcom McLean welded boxes to a ship's "
                             "deck and accidentally rebuilt the world economy. The humble steel "
@@ -1454,7 +1454,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l2",
                         "title": "Inside the Port of Durban",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "Durban is sub-Saharan Africa's busiest port: around 60% of South "
                             "Africa's container traffic crosses its quays. Spend a day inside and "
@@ -1507,7 +1507,7 @@ SEED_COURSES = [
                     {
                         "id": "m1l3",
                         "title": "Ship Types & Their Cargoes",
-                        "minutes": 10,
+                        "minutes": 2,
                         "intro": (
                             "Ships are shaped by what they carry. Learn to read silhouettes on the "
                             "horizon and you can name the cargo, the route and half the economics at "
@@ -1565,7 +1565,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l1",
                         "title": "From Factory Floor to Front Door",
-                        "minutes": 12,
+                        "minutes": 2,
                         "intro": (
                             "Follow one box of phones from a factory in Shenzhen to a store in "
                             "Johannesburg and you meet a dozen professions, three legal systems and "
@@ -1616,7 +1616,7 @@ SEED_COURSES = [
                     {
                         "id": "m2l2",
                         "title": "Careers That Move the World",
-                        "minutes": 10,
+                        "minutes": 2,
                         "intro": (
                             "The logistics chain employs millions, and South Africa's position on "
                             "the east–west trade routes makes it a natural hub. Here is the honest "
