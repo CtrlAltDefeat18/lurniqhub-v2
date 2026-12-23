@@ -94,13 +94,14 @@ CREATE TABLE IF NOT EXISTS user_stats (
     courses_enrolled      INTEGER NOT NULL DEFAULT 0,
     lessons_completed     TEXT NOT NULL DEFAULT '[]',   -- JSON array
     simulations_completed TEXT NOT NULL DEFAULT '[]',   -- JSON array
+    quiz_answers          TEXT NOT NULL DEFAULT '{}',   -- JSON object {lesson_id: option_idx}
     last_login            TEXT
 );
 ```
 
 ## Validation and remaining scope
 
-`python test_smoke.py` runs end-to-end checks through Flask's test client against a temporary SQLite database: security headers, zero-CDN layout verification, compiled static asset serving, `/privacy`, CSRF enforcement, registration consent rejection and persistence, login/logout, once-per-UTC-day login rewards, protected pages, `/leaderboard` vs `/leaderboard/share` username anonymisation, verified `OPPORTUNITIES` URLs/dates, lesson/simulation reward guards, POPIA account deletion, `scripts/backup_sqlite.py` online snapshot creation and `200`/`503` health responses. `.github/workflows/ci.yml` runs Ruff, `test_smoke.py`, `npm run build` drift verification, ESLint and Prettier.
+`python test_smoke.py` runs end-to-end checks through Flask's test client against a temporary SQLite database: security headers, zero-CDN layout verification, compiled static asset serving, `/privacy`, CSRF enforcement, registration consent rejection and persistence, login/logout, once-per-UTC-day login rewards, protected pages, `/leaderboard` vs `/leaderboard/share` username anonymisation, verified `OPPORTUNITIES` URLs/dates, calibrated 2-minute lesson durations, contextual `i` info tooltips (`src/templates/_macros.html`), quiz submission auto-completion and saved quiz choice restoration, simulation reward guards, POPIA account deletion, `scripts/backup_sqlite.py` online snapshot creation and `200`/`503` health responses. `.github/workflows/ci.yml` runs Ruff, `test_smoke.py`, `npm run build` drift verification, ESLint and Prettier.
 
 Remaining product and multi-school scope for future iterations:
 

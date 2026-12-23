@@ -151,18 +151,23 @@ def init_db():
             courses_enrolled      INTEGER NOT NULL DEFAULT 0,
             lessons_completed     TEXT NOT NULL DEFAULT '[]',   -- JSON array
             simulations_completed TEXT NOT NULL DEFAULT '[]',   -- JSON array
+            quiz_answers          TEXT NOT NULL DEFAULT '{}',   -- JSON object
             last_login            TEXT
         );
         """)
         c.commit()
 
-    # Multi-worker safe migration for pre-existing SQLite databases.
+    # Multi-worker safe migrations for pre-existing SQLite databases.
     with write_tx() as c:
         existing_cols = {row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()}
         if "consent_accepted_at" not in existing_cols:
             c.execute("ALTER TABLE users ADD COLUMN consent_accepted_at TEXT")
         if "consent_version" not in existing_cols:
             c.execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
+
+        stats_cols = {row["name"] for row in c.execute("PRAGMA table_info(user_stats)").fetchall()}
+        if "quiz_answers" not in stats_cols:
+            c.execute("ALTER TABLE user_stats ADD COLUMN quiz_answers TEXT NOT NULL DEFAULT '{}'")
 
 
 def find_user_by_username(username):
@@ -227,6 +232,7 @@ def _get_stats(uid):
             "courses_enrolled": 0,
             "lessons_completed": [],
             "simulations_completed": [],
+            "quiz_answers": {},
         }
     return {
         "nautical_miles": s["nautical_miles"],
@@ -237,6 +243,7 @@ def _get_stats(uid):
         "courses_enrolled": s["courses_enrolled"],
         "lessons_completed": json.loads(s["lessons_completed"] or "[]"),
         "simulations_completed": json.loads(s["simulations_completed"] or "[]"),
+        "quiz_answers": json.loads(s["quiz_answers"] or "{}"),
     }
 
 
@@ -269,11 +276,35 @@ def _seed_if_needed():
     now_iso = _utc_now().isoformat()
     with write_tx() as c:
         for course in SEED_COURSES:
-            c.execute(
+            cur = c.execute(
                 "INSERT OR IGNORE INTO courses (slug, data, is_active, created_at) "
                 "VALUES (?, ?, 1, ?)",
                 (course["slug"], json.dumps(course), now_iso),
             )
+            if cur.rowcount == 0:
+                row = c.execute(
+                    "SELECT data FROM courses WHERE slug = ?", (course["slug"],)
+                ).fetchone()
+                if not row:
+                    continue
+                stored = json.loads(row["data"])
+                seed_minutes = {
+                    (m["id"], les["id"]): les.get("minutes")
+                    for m in course.get("modules", [])
+                    for les in m.get("lessons", [])
+                }
+                changed = False
+                for mod in stored.get("modules", []):
+                    for les in mod.get("lessons", []):
+                        target_min = seed_minutes.get((mod.get("id"), les.get("id")))
+                        if target_min is not None and les.get("minutes") != target_min:
+                            les["minutes"] = target_min
+                            changed = True
+                if changed:
+                    c.execute(
+                        "UPDATE courses SET data = ? WHERE slug = ?",
+                        (json.dumps(stored), course["slug"]),
+                    )
 
 
 def course_by_slug(slug):
@@ -751,6 +782,12 @@ def lesson(slug, mod_id, lesson_id):
         flash("Enrol in this course first.", "warning")
         return redirect(url_for("course_detail", slug=slug))
 
+    stats = _get_stats(uid)
+    completed_set = set(stats["lessons_completed"])
+    for mod_item in c.get("modules", []):
+        for les_item in mod_item.get("lessons", []):
+            les_item["done"] = f"{slug}/{mod_item['id']}/{les_item['id']}" in completed_set
+
     module = next((m for m in c["modules"] if m["id"] == mod_id), None)
     if not module:
         return redirect(url_for("course_detail", slug=slug))
@@ -758,9 +795,20 @@ def lesson(slug, mod_id, lesson_id):
     if not lesson_doc:
         return redirect(url_for("course_detail", slug=slug))
 
-    stats = _get_stats(uid)
     full_id = f"{slug}/{mod_id}/{lesson_id}"
-    is_done = full_id in stats["lessons_completed"]
+    is_done = full_id in completed_set
+
+    quiz_opts = (lesson_doc.get("quiz") or {}).get("options") or []
+    raw_ans = stats["quiz_answers"].get(full_id)
+    saved_quiz_answer = (
+        raw_ans
+        if (
+            isinstance(raw_ans, int)
+            and not isinstance(raw_ans, bool)
+            and 0 <= raw_ans < len(quiz_opts)
+        )
+        else None
+    )
 
     flat = [(m["id"], les["id"]) for m in c["modules"] for les in m["lessons"]]
     idx = next((i for i, (m, les) in enumerate(flat) if m == mod_id and les == lesson_id), 0)
@@ -774,6 +822,7 @@ def lesson(slug, mod_id, lesson_id):
         lesson=lesson_doc,
         full_id=full_id,
         is_done=is_done,
+        saved_quiz_answer=saved_quiz_answer,
         prev_lesson=prev_l,
         next_lesson=next_l,
         nm_reward=NM_LESSON,
@@ -802,6 +851,21 @@ def complete_lesson(slug, mod_id, lesson_id):
     if not enrollment_exists(uid, slug):
         return jsonify({"ok": False, "error": "enrolment required"}), 403
 
+    payload = request.get_json(silent=True)
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "invalid request payload"}), 400
+
+    selected_option = payload.get("selected_option")
+    quiz_opts = (lesson_doc.get("quiz") or {}).get("options") or []
+    if selected_option is not None and (
+        isinstance(selected_option, bool)
+        or not isinstance(selected_option, int)
+        or not (0 <= selected_option < len(quiz_opts))
+    ):
+        return jsonify({"ok": False, "error": "invalid selected_option"}), 400
+
     full_id = f"{slug}/{mod_id}/{lesson_id}"
     valid_ids = {
         f"{slug}/{m['id']}/{les['id']}"
@@ -813,16 +877,35 @@ def complete_lesson(slug, mod_id, lesson_id):
     with write_tx() as conn:
         conn.execute("INSERT OR IGNORE INTO user_stats (user_id) VALUES (?)", (uid,))
         row = conn.execute(
-            "SELECT lessons_completed FROM user_stats WHERE user_id = ?", (uid,)
+            "SELECT lessons_completed, quiz_answers FROM user_stats WHERE user_id = ?", (uid,)
         ).fetchone()
         completed = json.loads(row["lessons_completed"] or "[]")
+        quiz_answers = json.loads(row["quiz_answers"] or "{}")
+
+        answers_updated = False
+        if selected_option is not None and full_id not in quiz_answers:
+            quiz_answers[full_id] = selected_option
+            answers_updated = True
+
         if full_id in completed:
-            return jsonify({"awarded": 0, "already_done": True, "ok": True})
+            if answers_updated:
+                conn.execute(
+                    "UPDATE user_stats SET quiz_answers = ? WHERE user_id = ?",
+                    (json.dumps(quiz_answers), uid),
+                )
+            return jsonify(
+                {
+                    "awarded": 0,
+                    "already_done": True,
+                    "ok": True,
+                    "saved_answer": quiz_answers.get(full_id),
+                }
+            )
 
         completed.append(full_id)
         conn.execute(
-            "UPDATE user_stats SET lessons_completed = ? WHERE user_id = ?",
-            (json.dumps(completed), uid),
+            "UPDATE user_stats SET lessons_completed = ?, quiz_answers = ? WHERE user_id = ?",
+            (json.dumps(completed), json.dumps(quiz_answers), uid),
         )
         new_total = _award_nm_in_tx(conn, uid, NM_LESSON)
         if valid_ids and valid_ids.issubset(set(completed)):
@@ -838,6 +921,7 @@ def complete_lesson(slug, mod_id, lesson_id):
             "bonus": bonus,
             "total_nm": new_total,
             "rank": rank["name"],
+            "saved_answer": quiz_answers.get(full_id),
         }
     )
 

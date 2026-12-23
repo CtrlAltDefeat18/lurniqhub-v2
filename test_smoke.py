@@ -277,21 +277,59 @@ def main():
     )
     check("completing non-existent lesson returns 404", r.status_code == 404)
 
-    r = cl.post(
-        f"/courses/{slug}/module/{mod['id']}/lesson/{les['id']}/complete",
-        headers={"X-CSRF-Token": csrf},
-        json={},
+    all_lessons = [
+        les_item
+        for course_doc in courses
+        for mod_item in course_doc.get("modules", [])
+        for les_item in mod_item.get("lessons", [])
+    ]
+    check(
+        "all seeded lessons carry calibrated 2-minute read estimates",
+        bool(all_lessons) and all(les_item.get("minutes") == 2 for les_item in all_lessons),
     )
-    j = r.get_json()
-    check(f"completing a lesson awards {appmod.NM_LESSON} NM", j.get("awarded") == appmod.NM_LESSON)
+
+    dash_html = cl.get("/dashboard").get_data(as_text=True)
+    check(
+        'contextual info tooltips render on dashboard (role="tooltip")',
+        'role="tooltip"' in dash_html,
+    )
 
     r = cl.post(
         f"/courses/{slug}/module/{mod['id']}/lesson/{les['id']}/complete",
         headers={"X-CSRF-Token": csrf},
-        json={},
+        json={"selected_option": 99},
+    )
+    check("out-of-range quiz selected_option rejected (400)", r.status_code == 400)
+
+    r = cl.post(
+        f"/courses/{slug}/module/{mod['id']}/lesson/{les['id']}/complete",
+        headers={"X-CSRF-Token": csrf},
+        json={"selected_option": 1},
+    )
+    j = r.get_json()
+    check(
+        f"submitting quiz answer completes lesson, awards {appmod.NM_LESSON} NM, and saves choice",
+        j.get("awarded") == appmod.NM_LESSON and j.get("saved_answer") == 1,
+    )
+
+    lesson_revisit_html = cl.get(f"/courses/{slug}/module/{mod['id']}/lesson/{les['id']}").get_data(
+        as_text=True
     )
     check(
-        "repeating a lesson awards 0 (no double-dipping)", r.get_json().get("already_done") is True
+        "revisiting completed lesson restores learner's saved quiz option",
+        "SERVER_SAVED_ANSWER = 1;" in lesson_revisit_html
+        and 'role="tooltip"' in lesson_revisit_html,
+    )
+
+    r = cl.post(
+        f"/courses/{slug}/module/{mod['id']}/lesson/{les['id']}/complete",
+        headers={"X-CSRF-Token": csrf},
+        json={"selected_option": 0},
+    )
+    rj = r.get_json()
+    check(
+        "repeating a lesson awards 0 and preserves original quiz choice",
+        rj.get("already_done") is True and rj.get("saved_answer") == 1,
     )
 
     if sim_course:

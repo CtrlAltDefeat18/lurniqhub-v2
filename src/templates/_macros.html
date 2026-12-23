@@ -1,0 +1,28 @@
+{% macro info_tip(text, align='center', label='More information', dir='up') -%}
+<span class="relative inline-flex items-center align-middle" x-data="{tip:false}" @keydown.escape.window="tip=false">
+  <button type="button"
+          aria-label="{{ label }}"
+          :aria-expanded="tip.toString()"
+          @mouseenter="tip=true"
+          @mouseleave="tip=false"
+          @focus="tip=true"
+          @blur="tip=false"
+          @click.stop.prevent="tip=!tip"
+          @click.away="tip=false"
+          class="inline-flex items-center justify-center w-4 h-4 rounded-full text-slate-400 hover:text-ocean-300 focus:text-ocean-300 focus:outline-none focus:ring-1 focus:ring-ocean-400/60 transition-colors cursor-help">
+    <span class="material-icons-round" style="font-size:14px">info</span>
+  </button>
+  <span x-cloak
+        x-show="tip"
+        x-transition.opacity.duration.150ms
+        role="tooltip"
+        class="pointer-events-none absolute z-50 w-60 sm:w-64 p-3 rounded-xl text-xs font-normal normal-case tracking-normal text-left text-slate-200 leading-relaxed shadow-2xl border border-ocean-500/35
+          {%- if dir == 'down' %} top-full mt-2{%- else %} bottom-full mb-2{%- endif %}
+          {%- if align == 'right' %} right-0
+          {%- elif align == 'left' %} left-0
+          {%- else %} left-1/2 -translate-x-1/2{%- endif %}"
+        style="background:#0F1629">
+    {{ text }}
+  </span>
+</span>
+{%- endmacro %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import info_tip %}
 {% block title %}Course Catalogue — LurniqHub{% endblock %}
 
 {% block content %}
@@ -6,7 +7,10 @@
 
   <!-- Header -->
   <div class="mb-8">
-    <h1 class="text-3xl font-black text-white mb-2">Course Catalogue</h1>
+    <div class="flex items-center gap-2.5 mb-2">
+      <h1 class="text-3xl font-black text-white">Course Catalogue</h1>
+      {{ info_tip("Every course awards +10 NM on enrolment, +15 NM for each lesson Knowledge Check submitted, +25 NM when all lessons in the course are done, plus up to +60 NM on bridge simulations.", "left", "How course Nautical Miles work", "down") }}
+    </div>
     <p class="text-slate-400">Choose your course. Earn Nautical Miles. Climb the leaderboard.</p>
   </div>
 

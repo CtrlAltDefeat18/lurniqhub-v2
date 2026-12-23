@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import info_tip %}
 {% block title %}{{ course.title }} — LurniqHub{% endblock %}
 
 {% block content %}
@@ -49,9 +50,10 @@
             <strong class="text-white">1</strong> bridge simulation
           </div>
           {% endif %}
-          <div class="flex items-center gap-2 text-amber-300">
+          <div class="flex items-center gap-1.5 text-amber-300">
             <span class="material-icons-round text-amber-400" style="font-size:18px">anchor</span>
-            Up to <strong class="text-amber-200 ml-1">{{ total_lessons * 15 + 35 }}</strong> NM
+            <span>Up to <strong class="text-amber-200">{{ total_lessons * 15 + 35 + (course.simulation.max_nm if course.simulation else 0) }}</strong> NM</span>
+            {{ info_tip("Includes +10 NM enrolment, +" ~ (total_lessons * 15) ~ " NM across " ~ total_lessons ~ " lesson quizzes, +25 NM course completion bonus" ~ (", and up to +" ~ course.simulation.max_nm ~ " NM from the bridge simulation." if course.simulation else "."), "left", "Course NM breakdown") }}
           </div>
         </div>
       </div>

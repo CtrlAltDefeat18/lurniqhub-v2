@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import info_tip %}
 {% block title %}{{ lesson.title }} — LurniqHub{% endblock %}
 
 {% block content %}
@@ -57,14 +58,14 @@
         <span class="material-icons-round" style="font-size:12px">chevron_right</span>
         <span class="text-slate-300">{{ module.title }}</span>
       </div>
-      <div class="ml-auto flex items-center gap-2">
+      <div class="ml-auto flex items-center gap-2" id="lesson-status-pill">
         {% if is_done %}
         <span class="flex items-center gap-1.5 text-xs text-emerald-400 font-medium px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
           <span class="material-icons-round" style="font-size:14px">check_circle</span>Completed
         </span>
         {% else %}
-        <span class="text-xs text-amber-400/70 px-3 py-1.5 rounded-lg bg-amber-500/8 border border-amber-500/15">
-          +{{ nm_reward }} NM on completion
+        <span class="text-xs text-amber-300 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+          +{{ nm_reward }} NM on quiz submit
         </span>
         {% endif %}
       </div>
@@ -75,13 +76,13 @@
 
       <!-- Header -->
       <div class="mb-8">
-        <div class="flex items-center gap-2 text-xs text-slate-500 mb-3">
+        <div class="flex items-center gap-2 text-xs text-slate-400 mb-3">
           <span class="material-icons-round text-ocean-400" style="font-size:14px">{{ course.icon }}</span>
           {{ module.title }}
         </div>
         <h1 class="text-3xl font-black text-white mb-3 leading-tight">{{ lesson.title }}</h1>
         <div class="flex items-center gap-3 text-sm text-slate-400">
-          <span class="flex items-center gap-1.5"><span class="material-icons-round" style="font-size:15px">schedule</span>{{ lesson.minutes }} min read</span>
+          <span class="flex items-center gap-1.5"><span class="material-icons-round" style="font-size:15px">schedule</span>{{ lesson.minutes }} min read &amp; check</span>
         </div>
       </div>
 
@@ -118,26 +119,32 @@
 
       <!-- ── Quiz ──────────────────────────────────────────────────────────── -->
       {% set q = lesson.quiz %}
-      <div class="mb-8" x-data="{selected:null,submitted:false,correct:{{ q.answer }}}">
+      <div class="mb-8" x-data="quizBox()">
         <div class="card p-6">
-          <div class="flex items-center gap-2 mb-5">
-            <div class="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center">
-              <span class="material-icons-round text-amber-400" style="font-size:16px">quiz</span>
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center">
+                <span class="material-icons-round text-amber-400" style="font-size:16px">quiz</span>
+              </div>
+              <h3 class="font-bold text-white">Knowledge Check</h3>
+              {{ info_tip("Select an option and click Submit Answer. Your choice is saved for future review and automatically marks this lesson complete for +" ~ nm_reward ~ " Nautical Miles.", "left", "About Knowledge Check") }}
             </div>
-            <h3 class="font-bold text-white">Knowledge Check</h3>
+            <span x-cloak x-show="submitted" class="inline-flex items-center gap-1 text-xs text-slate-400 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+              <span class="material-icons-round text-ocean-400" style="font-size:13px">bookmark_added</span>Saved
+            </span>
           </div>
 
           <p class="text-slate-200 font-medium mb-5 leading-relaxed">{{ q.question }}</p>
 
           <div class="space-y-3 mb-6">
             {% for opt in q.options %}
-            <label class="flex items-center gap-3 p-3.5 rounded-xl cursor-pointer transition-all border"
+            <label class="flex items-center gap-3 p-3.5 rounded-xl transition-all border"
                    :class="{
-                     'border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/5': selected !== {{ loop.index0 }} && !submitted,
-                     'border-ocean-500/60 bg-ocean-500/10': selected === {{ loop.index0 }} && !submitted,
-                     'border-emerald-500/60 bg-emerald-500/10 text-emerald-300': submitted && {{ loop.index0 }} === correct,
-                     'border-red-500/40 bg-red-500/8 text-red-400': submitted && selected === {{ loop.index0 }} && {{ loop.index0 }} !== correct,
-                     'border-white/5 opacity-50': submitted && selected !== {{ loop.index0 }} && {{ loop.index0 }} !== correct,
+                     'cursor-pointer border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/5': selected !== {{ loop.index0 }} && !submitted,
+                     'cursor-pointer border-ocean-500/60 bg-ocean-500/10': selected === {{ loop.index0 }} && !submitted,
+                     'cursor-default border-emerald-500/60 bg-emerald-500/10 text-emerald-200': submitted && {{ loop.index0 }} === correct,
+                     'cursor-default border-red-500/50 bg-red-500/10 text-red-200': submitted && selected === {{ loop.index0 }} && {{ loop.index0 }} !== correct,
+                     'cursor-default border-white/5 bg-white/2 text-slate-500 opacity-50': submitted && selected !== {{ loop.index0 }} && {{ loop.index0 }} !== correct,
                    }"
                    @click="!submitted && (selected = {{ loop.index0 }})">
               <div class="w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all"
@@ -146,34 +153,39 @@
                      'border-ocean-500 bg-ocean-500': selected === {{ loop.index0 }} && !submitted,
                      'border-emerald-500 bg-emerald-500': submitted && {{ loop.index0 }} === correct,
                      'border-red-500 bg-red-500': submitted && selected === {{ loop.index0 }} && {{ loop.index0 }} !== correct,
+                     'border-white/15': submitted && selected !== {{ loop.index0 }} && {{ loop.index0 }} !== correct,
                    }">
                 <span x-show="submitted && {{ loop.index0 }} === correct" class="material-icons-round text-white" style="font-size:12px">check</span>
                 <span x-show="submitted && selected === {{ loop.index0 }} && {{ loop.index0 }} !== correct" class="material-icons-round text-white" style="font-size:12px">close</span>
               </div>
-              <span class="text-sm">{{ opt }}</span>
+              <span class="text-sm flex-1">{{ opt }}</span>
+              <span x-cloak x-show="submitted && selected === {{ loop.index0 }}"
+                    class="text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
+                    :class="selected === correct ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'">
+                Your choice
+              </span>
             </label>
             {% endfor %}
           </div>
 
           <div x-show="!submitted">
-            <button @click="submitted=true"
+            <button type="button"
+                    @click="submit()"
                     :disabled="selected === null"
                     :class="selected === null ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:opacity-90'"
                     class="btn-primary px-6 py-2.5 text-sm">
-              Submit Answer
+              Submit Answer (+{{ nm_reward }} NM)
             </button>
           </div>
 
           <!-- Explanation -->
-          <div x-show="submitted" x-transition class="mt-4 p-4 rounded-xl"
+          <div x-cloak x-show="submitted" x-transition class="mt-4 p-4 rounded-xl"
                :class="selected === correct ? 'bg-emerald-500/10 border border-emerald-500/25' : 'bg-red-500/10 border border-red-500/25'">
             <div class="flex items-center gap-2 mb-2">
-              <span class="material-icons-round text-base" :class="selected === correct ? 'text-emerald-400' : 'text-red-400'">
-                <template x-if="selected === correct">check_circle</template>
-                <template x-if="selected !== correct">error</template>
-              </span>
+              <span class="material-icons-round text-base" :class="selected === correct ? 'text-emerald-400' : 'text-red-400'"
+                    x-text="selected === correct ? 'check_circle' : 'error'"></span>
               <span class="font-semibold text-sm" :class="selected === correct ? 'text-emerald-300' : 'text-red-300'"
-                    x-text="selected === correct ? 'Correct!' : 'Not quite — see below'"></span>
+                    x-text="selected === correct ? 'Correct!' : 'Not quite — see explanation below'"></span>
             </div>
             <p class="text-sm text-slate-300 leading-relaxed">{{ q.explanation }}</p>
           </div>
@@ -193,17 +205,20 @@
         </div>
 
         <!-- Complete -->
-        {% if not is_done %}
-        <button id="complete-btn"
-                onclick="markComplete()"
-                class="btn-primary px-6 py-2.5 text-sm flex items-center gap-2">
-          <span class="material-icons-round" style="font-size:16px">check</span>Mark Complete (+{{ nm_reward }} NM)
-        </button>
-        {% else %}
-        <div class="flex items-center gap-2 text-sm text-emerald-400 font-medium">
-          <span class="material-icons-round" style="font-size:16px">check_circle</span>Lesson complete
+        <div id="complete-status-slot">
+          {% if not is_done %}
+          <button id="complete-btn"
+                  type="button"
+                  onclick="markComplete(null)"
+                  class="btn-ghost px-5 py-2.5 text-sm flex items-center gap-2">
+            <span class="material-icons-round" style="font-size:16px">check</span>Mark Complete (+{{ nm_reward }} NM)
+          </button>
+          {% else %}
+          <div class="flex items-center gap-2 text-sm text-emerald-400 font-medium">
+            <span class="material-icons-round" style="font-size:16px">check_circle</span>Lesson complete
+          </div>
+          {% endif %}
         </div>
-        {% endif %}
 
         <!-- Next -->
         <div>
@@ -226,50 +241,127 @@
 </div>
 
 {% block scripts %}
+{% set q = lesson.quiz %}
 <script>
-async function markComplete() {
+const QUIZ_STORAGE_KEY = {{ ('lurniq_quiz_' ~ session.get('user_id', '0') ~ '_' ~ full_id) | tojson }};
+const SERVER_SAVED_ANSWER = {{ saved_quiz_answer | tojson }};
+const QUIZ_OPTION_COUNT = {{ q.options | length }};
+let completionInFlight = false;
+
+function quizBox() {
+  let initial = SERVER_SAVED_ANSWER;
+  if (initial === null) {
+    try {
+      const cached = localStorage.getItem(QUIZ_STORAGE_KEY);
+      if (cached !== null) {
+        const parsed = parseInt(cached, 10);
+        if (!Number.isNaN(parsed) && parsed >= 0 && parsed < QUIZ_OPTION_COUNT) {
+          initial = parsed;
+        }
+      }
+    } catch (_) {}
+  } else {
+    try {
+      localStorage.setItem(QUIZ_STORAGE_KEY, String(initial));
+    } catch (_) {}
+  }
+
+  return {
+    selected: initial,
+    submitted: initial !== null,
+    correct: {{ q.answer }},
+    init() {
+      if (SERVER_SAVED_ANSWER === null && this.selected !== null) {
+        markComplete(this.selected);
+      }
+    },
+    submit() {
+      if (this.selected === null || this.submitted) return;
+      this.submitted = true;
+      try {
+        localStorage.setItem(QUIZ_STORAGE_KEY, String(this.selected));
+      } catch (_) {}
+      markComplete(this.selected);
+    },
+  };
+}
+
+function renderCompletedUi() {
+  const slot = document.getElementById('complete-status-slot');
+  if (slot) {
+    slot.innerHTML = '<div class="flex items-center gap-2 text-sm text-emerald-400 font-medium"><span class="material-icons-round" style="font-size:16px">check_circle</span>Lesson complete</div>';
+  }
+  const pill = document.getElementById('lesson-status-pill');
+  if (pill) {
+    pill.innerHTML = '<span class="flex items-center gap-1.5 text-xs text-emerald-400 font-medium px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20"><span class="material-icons-round" style="font-size:14px">check_circle</span>Completed</span>';
+  }
+}
+
+function showNmToast(totalAwarded, bonus) {
+  if (!totalAwarded || totalAwarded <= 0) return;
+  const toast = document.createElement('div');
+  toast.className = 'fixed bottom-8 right-8 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl text-white font-semibold shadow-2xl';
+  toast.style.cssText = 'background:linear-gradient(135deg,#2E8EF7,#39D5C8)';
+  const label = bonus > 0
+    ? `+${totalAwarded} NM earned (includes +${bonus} NM course bonus!)`
+    : `+${totalAwarded} NM earned!`;
+  toast.innerHTML = `<span class="material-icons-round" style="font-size:20px">anchor</span><span>${label}</span>`;
+  document.body.appendChild(toast);
+  const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!rm && typeof gsap !== 'undefined' && gsap.from && gsap.to) {
+    gsap.from(toast, {y:20, opacity:0, duration:.4});
+    gsap.to(toast,  {y:-10, opacity:0, duration:.4, delay:2.8, onComplete:()=>toast.remove()});
+  } else {
+    setTimeout(()=>toast.remove(), 3200);
+  }
+}
+
+async function markComplete(selectedOption = null) {
+  if (completionInFlight) return;
+  completionInFlight = true;
+
   const btn = document.getElementById('complete-btn');
-  if (!btn) return;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="material-icons-round animate-spin" style="font-size:16px">sync</span>';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-icons-round animate-spin" style="font-size:16px">sync</span><span>Saving...</span>';
+  }
 
   try {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const bodyPayload = (selectedOption !== null && selectedOption !== undefined)
+      ? { selected_option: selectedOption }
+      : {};
     const res = await fetch('{{ url_for("complete_lesson", slug=course.slug, mod_id=module.id, lesson_id=lesson.id) }}', {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'X-CSRF-Token': csrf},
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
+      body: JSON.stringify(bodyPayload),
     });
     const data = await res.json();
 
     if (data.ok) {
-      btn.outerHTML = '<div class="flex items-center gap-2 text-sm text-emerald-400 font-medium"><span class="material-icons-round" style="font-size:16px">check_circle</span>Lesson complete</div>';
-
-      // NM toast
-      const toast = document.createElement('div');
-      toast.className = 'fixed bottom-8 right-8 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl text-white font-semibold shadow-2xl';
-      toast.style.cssText = 'background:linear-gradient(135deg,#2E8EF7,#39D5C8)';
-      toast.innerHTML = `<span class="material-icons-round" style="font-size:20px">anchor</span>+${data.awarded} NM earned!`;
-      document.body.appendChild(toast);
-      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!rm && typeof gsap !== 'undefined' && gsap.from && gsap.to) {
-        gsap.from(toast, {y:20, opacity:0, duration:.4});
-        gsap.to(toast,  {y:-10, opacity:0, duration:.4, delay:2.5, onComplete:()=>toast.remove()});
-      } else {
-        setTimeout(()=>toast.remove(), 3000);
+      renderCompletedUi();
+      if (typeof data.total_nm === 'number') {
+        const navNm = document.getElementById('nav-nm-count');
+        if (navNm) navNm.textContent = String(Math.trunc(data.total_nm));
       }
+      const totalAwarded = (data.awarded || 0) + (data.bonus || 0);
+      showNmToast(totalAwarded, data.bonus || 0);
 
       {% if next_lesson %}
-      // Highlight next button
       const nb = document.getElementById('next-btn');
       if (nb) { nb.classList.add('ring-2','ring-offset-2','ring-ocean-500'); }
       {% endif %}
-    } else {
+    } else if (btn) {
       btn.disabled = false;
       btn.textContent = 'Try again';
     }
-  } catch(e) {
-    btn.disabled = false;
-    btn.textContent = 'Try again';
+  } catch (e) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Try again';
+    }
+  } finally {
+    completionInFlight = false;
   }
 }
 </script>
