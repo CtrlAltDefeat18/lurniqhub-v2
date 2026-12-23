@@ -2,6 +2,9 @@
   "name": "lurniqhub-v2",
   "private": true,
   "scripts": {
+    "build:vendor": "node scripts/copy-vendor.mjs",
+    "build:css": "tailwindcss -i ./assets/css/input.css -o ./src/static/css/app.css --minify",
+    "build": "npm run build:vendor && npm run build:css",
     "lint": "eslint src/static/js",
     "lint:fix": "eslint src/static/js --fix",
     "format": "prettier --write .",
@@ -9,9 +12,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "alpinejs": "^3.17.6",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^10.0.0",
     "globals": "^16.0.0",
-    "prettier": "^3.0.0"
+    "gsap": "^3.15.1",
+    "material-icons": "^1.13.14",
+    "prettier": "^3.0.0",
+    "tailwindcss": "^3.4.19"
   }
 }

@@ -6,61 +6,8 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}LurniqHub{% endblock %}</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            navy:  { 950:'#05080F', 900:'#0A0E1A', 800:'#0F1629', 700:'#141D33', 600:'#192340', 500:'#1E2D50' },
-            ocean: { 600:'#1565C0', 500:'#2E8EF7', 400:'#5BA7F9', 300:'#93C5FD' },
-            wave:  { 500:'#39D5C8', 400:'#5DDDD5', 300:'#99EDE8'  },
-            amber: { 500:'#F5B83D', 400:'#F8C960'  },
-          },
-        }
-      }
-    }
-  </script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-
-  <style>
-    *{box-sizing:border-box}
-    :root{color-scheme:dark}
-    body{background:#0A0E1A;color:#E2E8F0;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    ::-webkit-scrollbar{width:6px;height:6px}
-    ::-webkit-scrollbar-track{background:#0F1629}
-    ::-webkit-scrollbar-thumb{background:#1E2D50;border-radius:3px}
-    ::-webkit-scrollbar-thumb:hover{background:#2E8EF7}
-    .glass{background:rgba(15,22,41,.75);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(46,142,247,.13)}
-    .glass-sm{background:rgba(20,29,51,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.06)}
-    .text-gradient{background:linear-gradient(135deg,#2E8EF7,#39D5C8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-    .text-gradient-gold{background:linear-gradient(135deg,#F5B83D,#F87171);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-    .btn-primary{background:linear-gradient(135deg,#2E8EF7,#1565C0);color:#fff;font-weight:600;border-radius:.75rem;transition:all .2s;box-shadow:0 4px 20px rgba(46,142,247,.25)}
-    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(46,142,247,.35)}
-    .btn-ghost{background:rgba(46,142,247,.08);color:#5BA7F9;border:1px solid rgba(46,142,247,.25);font-weight:500;border-radius:.75rem;transition:all .2s}
-    .btn-ghost:hover{background:rgba(46,142,247,.15);border-color:rgba(46,142,247,.4)}
-    .card{background:#0F1629;border:1px solid rgba(46,142,247,.1);border-radius:1rem;transition:border-color .2s,box-shadow .2s}
-    .card:hover{border-color:rgba(46,142,247,.25);box-shadow:0 8px 32px rgba(0,0,0,.4)}
-    .card-glow{box-shadow:0 0 0 1px rgba(46,142,247,.2),0 8px 32px rgba(46,142,247,.08)}
-    .nav-link{position:relative;transition:color .15s}
-    .nav-link::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:2px;background:linear-gradient(90deg,#2E8EF7,#39D5C8);transform:scaleX(0);transition:transform .2s;border-radius:1px}
-    .nav-link:hover::after,.nav-link.active::after{transform:scaleX(1)}
-    .progress-bar{background:rgba(255,255,255,.06);border-radius:9999px;overflow:hidden}
-    .progress-fill{background:linear-gradient(90deg,#2E8EF7,#39D5C8);border-radius:9999px;height:100%;transition:width 1s cubic-bezier(.4,0,.2,1)}
-    .rank-badge{background:linear-gradient(135deg,rgba(46,142,247,.15),rgba(57,213,200,.08));border:1px solid rgba(46,142,247,.3);border-radius:.625rem;padding:.25rem .75rem;font-size:.75rem;font-weight:600;color:#93C5FD}
-    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-    .fade-up{animation:fadeUp .5s ease forwards}
-    @keyframes pulse-ring{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
-    .pulse{animation:pulse-ring 2.5s ease-in-out infinite}
-    @media (prefers-reduced-motion: reduce){
-      *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
-    }
-  </style>
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script defer src="{{ asset_url('vendor/js/alpine.min.js') }}"></script>
 
   {% block head %}{% endblock %}
 </head>
@@ -122,11 +69,15 @@
             <span class="hidden sm:block text-sm font-medium text-slate-200 max-w-[90px] truncate">{{ session.get('username') }}</span>
             <span class="material-icons-round text-slate-400" style="font-size:16px">expand_more</span>
           </button>
-          <div x-show="open" @click.away="open=false" x-transition
+          <div x-cloak x-show="open" @click.away="open=false" x-transition
                class="absolute right-0 mt-2 w-52 glass-sm rounded-xl py-2 shadow-2xl z-50">
             <a href="{{ url_for('profile') }}"
                class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-all">
               <span class="material-icons-round text-ocean-400" style="font-size:16px">person</span>My Profile
+            </a>
+            <a href="{{ url_for('privacy') }}"
+               class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+              <span class="material-icons-round text-wave-400" style="font-size:16px">verified_user</span>Privacy Notice
             </a>
             <div class="border-t border-white/8 my-1.5"></div>
             <form method="POST" action="{{ url_for('logout') }}">
@@ -148,11 +99,12 @@
   </div>
 
   <!-- Mobile nav -->
-  <div x-show="mob" x-transition class="md:hidden border-t border-white/5 px-4 py-3 space-y-0.5">
+  <div x-cloak x-show="mob" x-transition class="md:hidden border-t border-white/5 px-4 py-3 space-y-0.5">
     <a href="{{ url_for('dashboard') }}"    class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">dashboard</span>Dashboard</a>
     <a href="{{ url_for('courses_catalog') }}" class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">school</span>Courses</a>
     <a href="{{ url_for('leaderboard') }}"  class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">military_tech</span>Rankings</a>
     <a href="{{ url_for('opportunities') }}"  class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">work</span>Careers</a>
+    <a href="{{ url_for('privacy') }}"      class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white"><span class="material-icons-round" style="font-size:16px">verified_user</span>Privacy Notice</a>
     <form method="POST" action="{{ url_for('logout') }}" class="pt-1 border-t border-white/5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-left text-red-400 hover:bg-white/5 hover:text-red-300">
@@ -190,7 +142,18 @@
 <!-- ═══ Main content ══════════════════════════════════════════════════════════ -->
 <main>{% block content %}{% endblock %}</main>
 
-<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% if session.get('user_id') %}
+<footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 mt-8 border-t border-white/6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+  <span>LurniqHub Maritime Learning Platform · South Africa</span>
+  <div class="flex items-center gap-4">
+    <a href="{{ url_for('privacy') }}" class="hover:text-white transition-colors">Privacy Notice (POPIA)</a>
+    <a href="{{ url_for('leaderboard_share') }}" class="hover:text-white transition-colors">Anonymised Rankings</a>
+  </div>
+</footer>
+{% endif %}
+
+<script src="{{ asset_url('vendor/js/gsap.min.js') }}"></script>
+<script src="{{ asset_url('js/main.js') }}"></script>
 <script>
   // Auto-dismiss flashes
   setTimeout(() => {

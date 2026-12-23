@@ -62,16 +62,47 @@ def main():
     app.config["TESTING"] = True
     cl = app.test_client()
 
-    # --- security headers & CSRF guard ---
+    # --- security headers, local assets & public POPIA privacy page ---
     login_get = cl.get("/login")
+    login_html = login_get.get_data(as_text=True)
     check(
         "security headers set on responses",
         login_get.headers.get("X-Content-Type-Options") == "nosniff"
         and login_get.headers.get("X-Frame-Options") == "DENY"
         and login_get.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin",
     )
+    check(
+        "no external CDN dependencies in base layout",
+        "cdn.tailwindcss.com" not in login_html
+        and "fonts.googleapis.com" not in login_html
+        and "cdnjs.cloudflare.com" not in login_html
+        and "cdn.jsdelivr.net" not in login_html,
+    )
 
-    r = cl.post("/register", data={"username": "no_csrf", "password": "secret123"})
+    for asset_path in (
+        "/static/css/app.css",
+        "/static/vendor/js/alpine.min.js",
+        "/static/vendor/js/gsap.min.js",
+        "/static/vendor/fonts/inter-latin-wght-normal.woff2",
+        "/static/vendor/fonts/material-icons-round.woff2",
+    ):
+        asset_resp = cl.get(asset_path)
+        check(
+            f"local static asset served: {asset_path}",
+            asset_resp.status_code == 200 and len(asset_resp.data) > 1000,
+        )
+        asset_resp.close()
+
+    privacy_resp = cl.get("/privacy")
+    privacy_html = privacy_resp.get_data(as_text=True)
+    check(
+        "public POPIA privacy notice loads (/privacy)",
+        privacy_resp.status_code == 200
+        and "Protection of Personal Information Act" in privacy_html
+        and "inforegulator.org.za" in privacy_html,
+    )
+
+    r = cl.post("/register", data={"username": "no_csrf", "password": "secret123", "consent": "1"})
     check("POST without CSRF token rejected (400)", r.status_code == 400)
 
     csrf = get_csrf(cl, "/register")
@@ -85,18 +116,45 @@ def main():
     )
     check("unauthenticated JSON endpoint returns 401", r.status_code == 401)
 
-    # --- account lifecycle ---
+    # --- account lifecycle & school/POPIA consent enforcement ---
     r = cl.post(
         "/register",
-        data={"username": "smoke_user", "password": "secret123", "csrf_token": csrf},
+        data={"username": "no_consent_user", "password": "secret123", "csrf_token": csrf},
     )
     check(
-        "register new account", r.status_code == 302 and "/login" in r.headers.get("Location", "")
+        "registration without consent checkbox rejected",
+        r.status_code == 302
+        and "/register" in r.headers.get("Location", "")
+        and appmod.find_user_by_username("no_consent_user") is None,
     )
 
     r = cl.post(
         "/register",
-        data={"username": "smoke_user", "password": "secret123", "csrf_token": csrf},
+        data={
+            "username": "smoke_user",
+            "password": "secret123",
+            "consent": "1",
+            "csrf_token": csrf,
+        },
+    )
+    created_user = appmod.find_user_by_username("smoke_user")
+    check(
+        "register new account with consent recorded",
+        r.status_code == 302
+        and "/login" in r.headers.get("Location", "")
+        and created_user is not None
+        and bool(created_user["consent_accepted_at"])
+        and created_user["consent_version"] == appmod.PRIVACY_NOTICE_VERSION,
+    )
+
+    r = cl.post(
+        "/register",
+        data={
+            "username": "smoke_user",
+            "password": "secret123",
+            "consent": "1",
+            "csrf_token": csrf,
+        },
     )
     check(
         "duplicate username rejected",
@@ -153,6 +211,37 @@ def main():
     ):
         r = cl.get(page)
         check(f"page loads: {page}", r.status_code == 200)
+
+    # --- school leaderboard shows username; external share anonymises it ---
+    lb_school_html = cl.get("/leaderboard").get_data(as_text=True)
+    check("school leaderboard shows classmate username", "smoke_user" in lb_school_html)
+
+    anon_cl = app.test_client()
+    lb_share_resp = anon_cl.get("/leaderboard/share")
+    lb_share_html = lb_share_resp.get_data(as_text=True)
+    check(
+        "external leaderboard share anonymises usernames and sets noindex",
+        lb_share_resp.status_code == 200
+        and lb_share_resp.headers.get("X-Robots-Tag") == "noindex, nofollow"
+        and "Navigator #1" in lb_share_html
+        and "smoke_user" not in lb_share_html,
+    )
+
+    # --- verified opportunity URLs and DD/MM/YYYY verification dates ---
+    opp_items = [item for sec in appmod.OPPORTUNITIES for item in sec["items"]]
+    date_re = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+    opp_html = cl.get("/opportunities").get_data(as_text=True)
+    check(
+        f"all {len(opp_items)} opportunity entries carry https URLs and DD/MM/YYYY dates",
+        len(opp_items) >= 12
+        and all(
+            item.get("url", "").startswith("https://")
+            and bool(item.get("source"))
+            and bool(date_re.match(item.get("verified", "")))
+            and item["url"] in opp_html
+            for item in opp_items
+        ),
+    )
 
     # --- enrolment & payload validation on reward endpoints ---
     r = cl.post(
@@ -256,6 +345,19 @@ def main():
         and appmod.find_user_by_username("smoke_user") is None
         and appmod.list_enrollment_slugs("1") == [],
     )
+
+    # --- online SQLite backup utility ---
+    from pathlib import Path
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
+    import backup_sqlite
+
+    with tempfile.TemporaryDirectory() as bdir:
+        snap = backup_sqlite.run_backup(Path(_TEST_DB), Path(bdir), retention_days=7)
+        check(
+            "online SQLite backup creates compressed .db.gz",
+            snap.exists() and snap.stat().st_size > 0,
+        )
 
     # --- health ---
     r = cl.get("/health")

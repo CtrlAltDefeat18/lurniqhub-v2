@@ -4,7 +4,15 @@ import prettier from "eslint-config-prettier";
 
 export default [
   {
-    ignores: [".venv/**", "venv/**", "node_modules/**", "data/**", "**/*.min.js"],
+    ignores: [
+      ".venv/**",
+      "venv/**",
+      "node_modules/**",
+      "data/**",
+      "src/static/vendor/**",
+      "src/static/css/**",
+      "**/*.min.js",
+    ],
   },
   {
     files: ["src/static/js/**/*.js"],

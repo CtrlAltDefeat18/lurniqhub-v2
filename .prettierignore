@@ -4,5 +4,7 @@ venv/
 data/
 templates/
 src/templates/
+src/static/css/app.css
+src/static/vendor/
 package-lock.json
 *.min.js

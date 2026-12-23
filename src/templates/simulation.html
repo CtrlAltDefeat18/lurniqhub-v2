@@ -137,7 +137,7 @@ const SIM_SLUG    = {{ course.slug | tojson }};
 const PASS_SCORE  = {{ pass_score }};
 const SUBMIT_URL  = {{ url_for('submit_simulation', slug=course.slug) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/simulator.js') }}"></script>
+<script src="{{ asset_url('js/simulator.js') }}"></script>
 <script>
 let sim = null;
 
